@@ -80,12 +80,12 @@
           {
             "group": "Heads & models",
             "pages": [
-              "models/rxlda",
-              "models/rxgmm",
-              "models/rxpolya",
-              "models/nimbusprobit-python",
+              "models/nimbuslda",
+              "models/nimbusqda",
+              "models/nimbussoftmax",
+              "models/nimbusprobit",
               "models/nimbusfusion",
-              "models/rxsts"
+              "models/nimbussts"
             ]
           },
           {
@@ -112,7 +112,7 @@
               "julia-sdk/quickstart",
               "julia-sdk/streaming-inference",
               "julia-sdk/api-reference",
-              "models/nimbusprobit"
+              "models/nimbusprobit-julia"
             ]
           },
           {
@@ -134,6 +134,26 @@
     ]
   },
   "redirects": [
+    {
+      "source": "/models/rxlda",
+      "destination": "/models/nimbuslda"
+    },
+    {
+      "source": "/models/rxgmm",
+      "destination": "/models/nimbusqda"
+    },
+    {
+      "source": "/models/rxsts",
+      "destination": "/models/nimbussts"
+    },
+    {
+      "source": "/models/rxpolya",
+      "destination": "/models/nimbussoftmax"
+    },
+    {
+      "source": "/models/nimbusprobit-python",
+      "destination": "/models/nimbusprobit"
+    },
     {
       "source": "/python-sdk/migration-0.10",
       "destination": "/python-sdk/changelog#upgrading-from-0.8-or-0.9"
@@ -216,7 +236,7 @@
     },
     {
       "source": "/model-specification",
-      "destination": "/models/rxlda"
+      "destination": "/models/nimbuslda"
     },
     {
       "source": "/python-sdk/middleware",

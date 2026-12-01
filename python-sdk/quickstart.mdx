@@ -191,9 +191,9 @@ Before you begin:
 | **NimbusLDA** | Motor imagery, well-separated classes | Default `Personalizer(head="lda")` |
 | **NimbusQDA** | Overlapping distributions (e.g. P300) | Class-specific covariances |
 | **NimbusSoftmax** | Multiclass nonlinear boundaries | Optional: `pip install nimbus-bci[softmax]` |
-| **NimbusProbit** | Honest confidence on a few trials over many features | Since 0.10.0; see [NimbusProbit (Python)](/models/nimbusprobit-python) |
+| **NimbusProbit** | Honest confidence on a few trials over many features | Since 0.10.0; see [NimbusProbit](/models/nimbusprobit) |
 | **NimbusFusion** | SSVEP: the classic decision as a head | Since 0.10.0; built by `Personalizer.for_ssvep(..., head="fusion")` |
-| **NimbusSTS** | Non-stationary / long sessions | Stateful; see [Bayesian STS](/models/rxsts) |
+| **NimbusSTS** | Non-stationary / long sessions | Stateful; see [NimbusSTS](/models/nimbussts) |
 
 On `NimbusLDA`, `NimbusQDA`, `NimbusSoftmax` and `NimbusProbit`, `fit_calibrated` fits a certificate — the risk gate — rather than pinning an accept rate. See [Trust & calibration](/personalizer/trust-and-calibration).
 

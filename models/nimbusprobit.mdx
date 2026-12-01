@@ -1,272 +1,104 @@
 ---
-title: "NimbusProbit (Julia)"
-description: "NimbusProbit for Julia: Bayesian multinomial probit classification with RxInfer, uncertainty quantification, and flexible non-Gaussian boundaries for BCI tasks."
-keywords: ["NimbusProbit", "Bayesian Probit", "Multinomial Probit Regression", "Julia SDK", "NimbusSDK", "RxInfer", "BCI", "uncertainty quantification"]
+title: "NimbusProbit"
+description: "NimbusProbit for Python: a Bayesian probit head read by expectation propagation, with honest confidence on a few trials over features that outnumber them."
+keywords: ["NimbusProbit", "Bayesian Probit", "Python SDK", "nimbus-bci", "expectation propagation", "few-shot calibration", "BCI", "frozen trunk"]
 icon: "brain"
 ---
 
-**Julia**: `NimbusProbit` | **Python**: a different model with the same name, [`NimbusProbit` (Python)](/models/nimbusprobit-python) (0.10.0); for Python's non-Gaussian static classifier see [`NimbusSoftmax`](/models/rxpolya)<br/>
-**Mathematical model**: Bayesian multinomial probit regression
+**Python**: `NimbusProbit` (since nimbus-bci 0.10.0) | **Julia**: [`NimbusProbit`](/models/nimbusprobit-julia), a different model with the same name<br/>
+**Mathematical model**: Bayesian probit regression, one problem per class against the rest
 
-`NimbusProbit` is the Julia SDK's flexible non-Gaussian static classifier. Compared with Gaussian models (`NimbusLDA`, `NimbusQDA`), it can represent more complex decision boundaries while still returning posterior probabilities and uncertainty metrics.
+`NimbusProbit` is a linear classifier built for one regime: a few calibration trials over features that outnumber them many times over — a frozen trunk's embeddings. Its point is not accuracy. Its point is that the probabilities it reports follow the evidence: with few trials the posterior is diffuse, and the head says so.
 
 <Note>
-**Availability**
-- **Julia SDK**: ✅ `NimbusProbit`
-- **Python SDK**: ✅ [`NimbusProbit` (Python)](/models/nimbusprobit-python) since 0.10.0 — a Bayesian probit head read by expectation propagation, built for few trials over many features. For Python's non-Gaussian static classifier use [`NimbusSoftmax`](/models/rxpolya).
+  **Python Personalizer head:** `Personalizer.for_features(classes, head="probit")`, or `Personalizer(encoder=enc, head="probit")`. On this head `fit_calibrated` fits the risk gate — a certificate replaces the fixed gate. See [Trust & calibration](/personalizer/trust-and-calibration).
 </Note>
 
 ## Quick Start
 
-```julia
-using NimbusSDK
+```python
+from nimbus_bci import NimbusProbit
 
-# One-time setup
-NimbusSDK.install_core("nbci_live_your_key")
-
-# Train
-model = train_model(
-    NimbusProbit,
-    train_data;
-    iterations = 50
-)
-
-# Batch inference
-results = predict_batch(model, test_data)
-accuracy = sum(results.predictions .== labels) / length(labels)
-println("Accuracy: $(round(accuracy * 100, digits=1))%")
+clf = NimbusProbit()                 # tau2=1.0, bias_var=100.0
+clf.fit(Z_train, y_train)           # (n_trials, n_features): embeddings or features
+probabilities = clf.predict_proba(Z_test)
+labels = clf.predict(Z_test)
+clf.partial_fit(Z_new, y_new)       # recomputes the posterior on every labelled trial
 ```
+
+<Tip>
+  Fit this head on features the encoder has not been fitted on. In-sample features of a supervised encoder are optimistic, and the probabilities come out overconfident.
+</Tip>
 
 ## When to Use NimbusProbit
 
-- You are using the **Julia SDK** and need a flexible static classifier.
-- `NimbusLDA` / `NimbusQDA` plateau on complex multi-class data.
-- Class boundaries are non-Gaussian or not well modeled by class-conditional Gaussians.
-- You need calibrated posterior probabilities from a probabilistic model.
+- A frozen trunk emits embeddings, and the subject has a few dozen labelled trials.
+- You gate commands on the head's confidence and need that confidence to mean something.
+- You want to read the posterior — for `predict_proba`, for active learning, for a calibrated gate — rather than the most likely weights.
 
 ## When Not to Use It
 
-- If latency must be minimized: start with `NimbusLDA`, then `NimbusQDA`.
-- If class centers and Mahalanobis distance are important: use `NimbusLDA` or `NimbusQDA`.
-- If the task is non-stationary or drifting: use `NimbusSTS` in the Python SDK.
-- If you are using Python: use [`NimbusSoftmax`](/models/rxpolya).
+- **If accuracy is the only thing you want, and your features are covariance or bandpower features:** a plain `LogisticRegression` on the same features is as accurate. Use that.
+- **If updates must be fast at scale:** `partial_fit` is a refit on all the labelled trials. It costs about 50 ms at 100 trials, 0.3 s at 200 and 0.8 s at 300 — tens to a few hundred trials, not thousands.
+- **If you need per-trial weights or forgetting:** both raise `ValueError` on this head; every labelled trial counts in full.
+- **If the session is drifting:** `NimbusSTS` models latent state; this head does not.
 
 ## Model Architecture
 
-`NimbusProbit` is implemented with RxInfer and models a latent multinomial probit representation.
-
-```julia
-struct NimbusProbit <: BCIModel
-    B_posterior                        # Learned regression coefficient posterior
-    W_posterior                        # Learned precision matrix posterior
-    metadata::ModelMetadata            # Model info
-    N::Int                             # Trials per observation
-    ξβ::Vector{Float64}                # Prior mean for B
-    Wβ::Matrix{Float64}                # Prior precision for B
-    W_df::Float64                      # Wishart degrees of freedom
-    W_scale::Matrix{Float64}           # Wishart scale matrix
-end
+```text
+p(y = +1 | x) = Phi(w . x + c)
+w ~ N(0, tau2 I)          tau2 = 1.0
+c ~ N(0, bias_var)        bias_var = 100.0  (nearly flat)
 ```
 
-### RxInfer Learning Model
+With more than two classes, one such problem per class against the rest. The posterior of every problem is approximated by expectation propagation, on the trials — so the feature count can exceed the trial count. Reading the posterior, rather than plugging in its mode, is what keeps the probabilities honest.
 
-```julia
-@model function NimbusProbit_learning_model(obs, N, X, n_classes, n_features,
-                                            ξβ, Wβ, W_df, W_scale)
-    B ~ MvNormalWeightedMeanPrecision(ξβ, Wβ)
-    W ~ Wishart(W_df, W_scale)
-
-    for i in eachindex(obs)
-        Ψ[i] ~ ContinuousTransition(X[i], B, W)
-        obs[i] ~ MultinomialPolya(N, Ψ[i])
-    end
-end
-```
-
-The public API hides the factor-graph details behind `train_model()` and `predict_batch()`.
+A plain `LogisticRegression(C=1)` is this model's mode under a logit link and the same prior — which is exactly what the measured comparison below uses.
 
 ## Hyperparameters
 
-| Parameter | Default | Description |
+| Parameter | Default | Meaning |
 | --- | --- | --- |
-| `iterations` | `50` | Variational inference iterations |
-| `showprogress` | `false` | Display training progress |
-| `N` | `1` | Number of trials per observation |
-| `ξβ` | auto-configured | Prior mean for regression coefficients |
-| `Wβ` | auto-configured | Prior precision for regression coefficients |
-| `W_df` | auto-configured | Wishart degrees of freedom |
-| `W_scale` | auto-configured | Wishart scale matrix |
-
-## Train a Custom Model
-
-```julia
-using NimbusSDK
-
-metadata = BCIMetadata(
-    sampling_rate = 250.0,
-    paradigm = :motor_imagery,
-    feature_type = :csp,
-    n_features = 16,
-    n_classes = 4,
-    chunk_size = nothing
-)
-
-train_data = BCIData(train_features, metadata, train_labels)
-
-model = train_model(
-    NimbusProbit,
-    train_data;
-    iterations = 50,
-    showprogress = true,
-    name = "motor_imagery_probit",
-    description = "4-class MI classifier with NimbusProbit"
-)
-```
-
-## Tune Hyperparameters
-
-Use stronger priors for noisy or limited data, and weaker priors for clean datasets with many trials.
-
-```julia
-B_dim = (n_classes - 1) * n_features
-
-model = train_model(
-    NimbusProbit,
-    train_data;
-    iterations = 50,
-    N = 1,
-    Wβ = 1e-5 * diageye(B_dim),
-    W_df = Float64(n_classes + 5),
-    showprogress = true
-)
-```
-
-| Scenario | `Wβ` scale | `W_df` offset | Notes |
-| --- | --- | --- | --- |
-| Excellent data quality | `1e-6` | `2` | Minimal regularization |
-| Good data quality | `1e-5` | `5` | Balanced default |
-| Moderate data quality | `1e-5` to `1e-4` | `5-8` | Slight regularization |
-| Poor data quality | `1e-4` | `10` | Stronger regularization |
-| Very limited trials | `1e-4` | `15` | Maximum regularization |
-
-## Batch Inference
-
-```julia
-test_data = BCIData(test_features, metadata, test_labels)
-results = predict_batch(model, test_data; iterations = 10)
-
-println("Predictions: ", results.predictions)
-println("Mean confidence: ", mean(results.confidences))
-
-accuracy = sum(results.predictions .== test_labels) / length(test_labels)
-itr = calculate_ITR(accuracy, 4, 4.0)
-
-println("Accuracy: $(round(accuracy * 100, digits=1))%")
-println("ITR: $(round(itr, digits=1)) bits/minute")
-```
-
-## Streaming Inference
-
-```julia
-session = init_streaming(model, metadata_with_chunk_size)
-
-for chunk in eeg_feature_stream
-    result = process_chunk(session, chunk; iterations = 10)
-    println("Chunk: pred=$(result.prediction), conf=$(round(result.confidence, digits=3))")
-end
-
-final_result = finalize_trial(session; method = :weighted_vote)
-println("Final: pred=$(final_result.prediction), conf=$(round(final_result.confidence, digits=3))")
-```
+| `tau2` | `1.0` | Prior variance of every weight. The unit prior is the one measured |
+| `bias_var` | `100.0` | Prior variance of the intercept |
+| `max_passes` | `200` | Most expectation-propagation passes over the trials per fit |
+| `tol` | `1e-7` | Expectation propagation stops when no site moved by more than this |
+| `training_sfreq` | `None` | Sampling rate of the training data; persisted for the cross-session check |
 
 ## Training Requirements
 
-- Use preprocessed features, not raw EEG.
-- Normalize features before training for cross-session stability.
-- Use enough trials for a flexible multinomial model; start with `NimbusLDA` / `NimbusQDA` for small datasets.
-- Keep labels aligned with the Julia SDK's class convention for the dataset you are using.
+- Feature rows shaped `(n_trials, n_features)`: embeddings, CSP, Riemann or bandpower features — not raw EEG.
+- Labels as class labels; the head stores `classes_`, `n_classes_` and `n_features_in_`.
+- The fitted `model_` holds the labelled trials — features and class indices — so the artifact grows with them, as `NimbusSoftmax`'s does.
 
-## Model Inspection
+## What Was Measured
 
-```julia
-println("B posterior:")
-println("  Type: ", typeof(model.B_posterior))
-println("  Mean: ", mean(model.B_posterior))
+One preregistered cell, read once (Zhou2016, 4 subjects; BNCI2015-001 session B, 12 subjects; 4–20 trials per class):
 
-println("\nW posterior:")
-println("  Type: ", typeof(model.W_posterior))
-println("  Mean: ", mean(model.W_posterior))
+- **As accurate** as its own point estimate and as a plain `LogisticRegression(C=1)`, and above `NimbusLDA(kappa0="cv")` in accuracy.
+- **Better calibrated than both:** log-loss lower by 0.096 [0.066, 0.126] on Zhou2016 and 0.064 [0.036, 0.087] on BNCI2015-001, at every size.
+- **The gain lives on frozen-trunk embeddings.** On covariance features the logistic regression is as good or better.
 
-println("\nHyperparameters:")
-println("  N: ", model.N)
-println("  ξβ dimensions: ", size(model.ξβ))
-println("  Wβ dimensions: ", size(model.Wβ))
-println("  W_df: ", model.W_df)
-println("  W_scale dimensions: ", size(model.W_scale))
-```
+Read through the Personalizer — its saved artifacts, its model file, its online update, in the pure-Python and in the compiled build — the head decides as the measured arm does on every test trial of that cell's 1,200 draws.
+
+This is a calibration claim, not a decoding one.
 
 ## Model Selection Context
 
-Use `NimbusProbit` when you are in Julia and need a flexible non-Gaussian static classifier. If you need faster inference or explicit class-center diagnostics, start with `NimbusLDA` or `NimbusQDA`. If you are using Python, the analogous non-Gaussian static model is `NimbusSoftmax`.
-
-For the canonical side-by-side comparison, see [Heads & models](/models/rxlda).
+| Head | Use it for |
+| --- | --- |
+| `NimbusLDA` | The default; fast; motor imagery |
+| `NimbusProbit` | Honest confidence on few trials over many features |
+| [`NimbusSoftmax`](/models/nimbussoftmax) | Non-Gaussian static boundaries (optional JAX) |
+| [`NimbusFusion`](/models/nimbusfusion) | The classic SSVEP decision as a head |
 
 ## Next Read
 
-<CardGroup cols={2}>
-  <Card title="NimbusSoftmax (Python)" icon="brain" href="/models/rxpolya">
-    Python's non-Gaussian static classifier.
+<Columns cols={2}>
+  <Card title="Trust & calibration" icon="shield-check" href="/personalizer/trust-and-calibration">
+    Why a certificate, not a fixed gate, decides on this head.
   </Card>
-  <Card title="Julia SDK API Reference" icon="book" href="/julia-sdk/api-reference">
-    Full Julia model and inference API.
+  <Card title="Encoder contract" icon="plug" href="/personalizer/encoder-contract">
+    Wrap a frozen trunk so its embeddings reach the head.
   </Card>
-  <Card title="Bayesian LDA" icon="brain" href="/models/rxlda">
-    Faster static model with shared covariance.
-  </Card>
-  <Card title="Bayesian QDA" icon="brain" href="/models/rxgmm">
-    Static model with class-specific covariance.
-  </Card>
-</CardGroup>
-
-## References
-
-**Implementation:**
-- RxInfer.jl: https://rxinfer.com/
-- Julia source code: `src/models/nimbus_probit/` in NimbusSDKCore
-
-**Theory:**
-- Bayesian multinomial probit regression
-- Variational inference with reactive message passing
-- Continuous-transition latent variable models for multinomial classification
-
-<script
-  type="application/ld+json"
-  dangerouslySetInnerHTML={{
-    __html: JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'TechArticle',
-      headline: 'NimbusProbit (Julia)',
-      description:
-        'Julia Bayesian multinomial probit regression with RxInfer for non-Gaussian BCI classification.',
-      author: {
-        '@type': 'Organization',
-        name: 'Nimbus BCI',
-        url: 'https://nimbusbci.com',
-      },
-      publisher: {
-        '@type': 'Organization',
-        name: 'Nimbus BCI',
-        url: 'https://nimbusbci.com',
-      },
-      about: {
-        '@type': 'Thing',
-        name: 'Brain-Computer Interface',
-        description: 'Bayesian multinomial probit classification for BCI tasks',
-      },
-      keywords:
-        'NimbusProbit, Bayesian Probit, Julia SDK, RxInfer, multinomial probit regression, BCI',
-      inLanguage: 'en-US',
-      isAccessibleForFree: true,
-    }),
-  }}
-/>
+</Columns>

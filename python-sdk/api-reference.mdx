@@ -16,7 +16,7 @@ Complete reference for the nimbus-bci Python library.
   <Card title="Python SDK Quickstart" icon="rocket" href="/python-sdk/quickstart">
     Fit a Personalizer (or classical head) before diving into full API details.
   </Card>
-  <Card title="Model Selection" icon="brain" href="/models/rxlda">
+  <Card title="Model Selection" icon="brain" href="/models/nimbuslda">
     Compare NimbusLDA, NimbusQDA, NimbusSoftmax, and NimbusSTS heads.
   </Card>
 </CardGroup>
@@ -313,7 +313,7 @@ Bayesian heads used by `Personalizer(head=...)` and as standalone sklearn classi
 
 ### NimbusProbit
 
-Bayesian probit head read by expectation propagation — honest confidence on a few trials over features that outnumber them (0.10.0). Guide: [NimbusProbit (Python)](/models/nimbusprobit-python).
+Bayesian probit head read by expectation propagation — honest confidence on a few trials over features that outnumber them (0.10.0). Guide: [NimbusProbit](/models/nimbusprobit).
 
 ```python
 from nimbus_bci import NimbusProbit
@@ -327,7 +327,7 @@ No extra required. `forgetting` and a per-trial `weight` are not supported and r
 
 ### NimbusFusion
 
-The classic SSVEP band-fusion decision as a head: `predict` is the rule, `predict_proba` the learned posterior over its sharpness (0.10.0). Guide: [NimbusFusion (Python)](/models/nimbusfusion).
+The classic SSVEP band-fusion decision as a head: `predict` is the rule, `predict_proba` the learned posterior over its sharpness (0.10.0). Guide: [NimbusFusion](/models/nimbusfusion).
 
 ```python
 from nimbus_bci import NimbusFusion
@@ -611,7 +611,7 @@ predictions = clf_day2.predict(X_day2_test)
 - **State Management**: Explicit API for time propagation and state control
 - **Use case**: Long sessions, cross-day transfer, adaptive BCI
 
-See [Bayesian STS Documentation](/models/rxsts) for complete usage guide.
+See [Bayesian STS Documentation](/models/nimbussts) for complete usage guide.
 </Note>
 
 ## Optional Riemannian Pipelines
