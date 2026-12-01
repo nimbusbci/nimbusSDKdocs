@@ -1,5 +1,5 @@
 ---
-title: "NimbusSoftmax (Python)"
+title: "NimbusSoftmax"
 description: "NimbusSoftmax for Python: Bayesian multinomial logistic regression with Polya-Gamma variational inference for non-Gaussian BCI decision boundaries."
 keywords: ["NimbusSoftmax", "Bayesian Softmax", "Python SDK", "nimbus-bci", "Polya-Gamma", "multinomial logistic regression", "BCI", "non-Gaussian classification"]
 icon: "brain"
@@ -102,27 +102,34 @@ probs = clf.predict_proba(X_test)
 preds = clf.predict(X_test)
 ```
 
-### Tune with sklearn
+### Tune the hyperparameters
+
+<Warning>
+  **`GridSearchCV`, `cross_val_score` and `Pipeline` do not work with `NimbusSoftmax` in 0.10.0.** Its constructor stores a normalised copy of `update_method` instead of the object it was given, and scikit-learn's `clone` — which every one of those tools calls — refuses an estimator whose constructor modifies its arguments. `NimbusLDA`, `NimbusQDA` and `NimbusProbit` clone correctly and are unaffected.
+</Warning>
+
+Until that is fixed, tune with a plain loop:
 
 ```python
-from sklearn.model_selection import GridSearchCV, train_test_split
+import numpy as np
+from sklearn.model_selection import StratifiedKFold
 from nimbus_bci import NimbusSoftmax
 
-param_grid = {
-    "w_scale": [0.5, 1.0, 2.0],
-    "num_steps": [50, 100],
-}
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+best = None
+for w_scale in (0.5, 1.0, 2.0):
+    scores = []
+    for train, val in cv.split(X, y):
+        clf = NimbusSoftmax(w_scale=w_scale).fit(X[train], y[train])
+        scores.append(clf.score(X[val], y[val]))
+    acc = float(np.mean(scores))
+    if best is None or acc > best[1]:
+        best = {"w_scale": w_scale}, acc
 
-grid = GridSearchCV(
-    NimbusSoftmax(),
-    param_grid,
-    cv=5,
-    scoring="accuracy",
-)
-grid.fit(X_train, y_train)
-
-print(grid.best_params_)
+print(best)        # e.g. ({'w_scale': 0.5}, 0.71)
 ```
+
+Normalising with a `StandardScaler` is still fine — fit it yourself and pass the scaled arrays (see Training requirements below); it is only the *pipeline wrapper* that needs `clone`.
 
 ### Online Updates
 
@@ -209,7 +216,7 @@ print(params["ref_class"])
 
 Use `NimbusSoftmax` when you are in Python and need a non-Gaussian static classifier with posterior sampling support. If you need explicit class centers or Mahalanobis diagnostics, use `NimbusLDA` or `NimbusQDA`. If the session drifts over time, use `NimbusSTS`.
 
-For the canonical side-by-side comparison, see [Heads & models](/models/rxlda).
+For the canonical side-by-side comparison, see [Heads & models](/models/nimbuslda).
 
 ## Next Read
 
@@ -223,7 +230,7 @@ For the canonical side-by-side comparison, see [Heads & models](/models/rxlda).
   <Card title="Active Learning" icon="target" href="/python-sdk/active-learning">
     Use posterior samples to reduce calibration labels.
   </Card>
-  <Card title="Model Selection" icon="box" href="/models/rxlda">
+  <Card title="Model Selection" icon="box" href="/models/nimbuslda">
     Compare Nimbus model families.
   </Card>
 </CardGroup>

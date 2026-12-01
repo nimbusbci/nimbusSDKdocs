@@ -5,7 +5,7 @@ keywords: ["streaming inference", "real-time BCI", "chunk processing", "Python S
 icon: "activity"
 ---
 
-Process feature or embedding chunks as they arrive with `StreamingSession` (and `StreamingSessionSTS` for `NimbusSTS`). This page holds the Python API together with the configuration guidance: when to stream rather than run a batch, chunk sizes, and how chunks combine into a trial decision.
+Process feature or embedding chunks as they arrive with `StreamingSession` — stateless on a model snapshot, or in STS mode when handed a fitted `NimbusSTS`. This page holds the Python API together with the configuration guidance: when to stream rather than run a batch, chunk sizes, and how chunks combine into a trial decision.
 
 <Note>
   For app-facing decisions on frozen encoders, prefer [Personalizer](/personalizer/overview) and [BrainState](/personalizer/brain-state) — a batch `predict` over whole trials. For hardware and acquisition (LSL, BrainFlow), see [Real-time setup](/inference-configuration/real-time-setup).
@@ -41,10 +41,10 @@ Start with 0.5–1.0 s chunks for motor imagery and adjust on confidence, latenc
 
 ## Supported heads
 
-| Session | Heads | Notes |
+| Session | Given | Notes |
 | --- | --- | --- |
-| `StreamingSession` | `NimbusLDA`, `NimbusQDA`, `NimbusSoftmax` | Stateless; works on a fitted model snapshot |
-| `StreamingSessionSTS` | `NimbusSTS` | Propagates latent state across chunks |
+| `StreamingSession` | a `NimbusModel` snapshot from a fitted `NimbusLDA`, `NimbusQDA` or `NimbusSoftmax` | Stateless; works on a frozen model |
+| `StreamingSession` | a fitted `NimbusSTS` estimator | STS mode: propagates latent state on each chunk; accepts `provide_feedback` |
 
 ## Basic loop
 
@@ -129,13 +129,12 @@ session.reset()
 
 Prefer `BrainState` for apps; keep `StreamingResult` for research diagnostics. See [BrainState](/personalizer/brain-state).
 
-## StreamingSessionSTS
+## Streaming with NimbusSTS
 
-For non-stationary sessions, use `NimbusSTS` with `StreamingSessionSTS` so latent state propagates across chunks:
+`StreamingSession` has one class, two modes. Hand it a `NimbusModel` snapshot and it is stateless; hand it a **fitted `NimbusSTS` estimator** — the classifier itself, not `.model_` — and it runs in STS mode: every `process_chunk` first advances the latent state (`propagate_state(n_steps=propagate_steps)`, one step by default), and the label can be fed back with `provide_feedback`.
 
 ```python
-from nimbus_bci import NimbusSTS
-from nimbus_bci.inference import StreamingSessionSTS
+from nimbus_bci import NimbusSTS, StreamingSession
 from nimbus_bci.data import BCIMetadata
 
 clf = NimbusSTS(transition_cov=0.05, num_steps=100)
@@ -151,16 +150,19 @@ metadata = BCIMetadata(
     temporal_aggregation="logvar",
 )
 
-session = StreamingSessionSTS(clf, metadata)
+session = StreamingSession(clf, metadata)        # STS mode: the fitted estimator
 
-for chunk in eeg_stream:
+for chunk in eeg_stream:                          # each chunk: (n_features, chunk_size)
     result = session.process_chunk(chunk)
 
-final = session.finalize_trial()
-session.reset()
+# The label arrives late in a real loop. Feed it back BEFORE finalizing:
+session.provide_feedback(true_label)              # clf.partial_fit on the last chunk's features
+final = session.finalize_trial()                  # aggregates the chunks; closes the trial
 ```
 
-Online updates after a trial still use the classifier’s `partial_fit` on trial-level features (your pipeline aggregates chunks). For STS state APIs and when to prefer STS, see [Bayesian STS](/models/rxsts).
+The order matters. `finalize_trial` ends the trial and clears the chunk buffer, so `provide_feedback` must be called **between the last `process_chunk` and `finalize_trial`** — afterwards it raises. `finalize_trial(label=...)` is something else: it does not update the model, it only fills the result's calibration readout for that trial. `reset()` is not needed after `finalize_trial` — it already did it — and neither touches the latent state: `NimbusSTS` carries that until you call its own `reset_state()`.
+
+For the state API and when to prefer STS, see [NimbusSTS](/models/nimbussts).
 
 ## API notes
 
