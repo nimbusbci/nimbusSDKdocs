@@ -180,6 +180,7 @@ if verdict.should_revert:
 - **Repeatable:** Restoring deep-copies the snapshot payload; the `HeadSnapshot` instance remains pristine and reusable.
 - **Protected:** Fails fast with loud exceptions if attempted while an `adapt_async` job is in flight, or if head family or embedding dimensions have changed.
 - **Trunk generation warning:** Restoring a head snapshot across an encoder swap or trunk adaptation emits a `UserWarning`, alerting you that the restored head was fitted on a different geometry manifold.
+- **A certificate does not survive it:** `Personalizer.conformal_stale` (0.9.0) and `Personalizer.risk_stale` (0.10.0) stay `True` after a rollback. The head is byte-equal again, but the counters cannot prove the encoder unchanged, and a false-fresh would cost the guarantee. The fixed checks stand until the gate is calibrated afresh on held-out trials. See [Trust & calibration](/personalizer/trust-and-calibration).
 
 ---
 

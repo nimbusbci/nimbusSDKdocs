@@ -1,6 +1,6 @@
 ---
 title: "Paradigms & profiles"
-description: "Motor imagery, P300, and Riemannian paradigm factories plus portable UserProfile day-2 warm-start and session bundles for nimbus-bci 0.6."
+description: "Motor imagery, P300, Riemannian and SSVEP paradigm factories, the gate each recipe calibrates, and portable UserProfile day-2 warm-start."
 sidebarTitle: "Paradigms & profiles"
 icon: "route"
 keywords:
@@ -22,10 +22,11 @@ Requires `pip install nimbus-bci[riemann]` for Riemann / P300 geometry paths.
 
 | Goal | Entry point | Notes |
 | --- | --- | --- |
-| Frozen neural trunk | `Personalizer.for_deployment(enc, classes)` | Strict gating; pin accept rate with `fit_calibrated` |
+| Frozen neural trunk | `Personalizer.for_deployment(enc, classes)` | Strict gating; `fit_calibrated` fits a certificate (0.10.0) |
 | Classical features | `Personalizer.for_features(classes)` | CSP / bandpower / ERP vectors |
 | Weak-Z / MI geometry | `Personalizer.for_riemann(classes)` or `fit_mi_session` | Default geodesic tracking `α=0.05` |
 | P300 speller | `Personalizer.for_p300(classes)` or `fit_p300_session` | xDAWN→tangent; tracking **opt-in** (`α=0.05` when enabling) |
+| SSVEP speller | `Personalizer.for_ssvep(classes, stim_freqs, sfreq=...)` | Filter-bank CCA, TRCA or TDCA on raw epochs (0.9.0; TDCA in 0.10.0) |
 | Day-2 warm-start | `export_profile` / `from_profile` | \<50 KB; no raw EEG |
 | Session portability | `MISessionBundle` / `P300SessionBundle` | Profile + trunk sidecar; trust contract |
 
@@ -96,6 +97,17 @@ loaded = P300SessionBundle.load("subject_p300", trusted=True)
 
 Claim framing for BNCI2014_008: **parity + delivered ITR**, not accuracy superiority.
 
+## SSVEP
+
+The stimulus frequencies are known, so no trunk is needed: `for_ssvep` builds the features from harmonic references and puts a head on them. Since 0.10.0 the classic decision rule can be the head itself.
+
+```python
+p = Personalizer.for_ssvep(classes, stim_freqs, sfreq=250.0, method="tdca", head="fusion").fit(X_cal, y_cal)
+p.calibrate_risk_gate(X_val, y_val, alpha=0.1)
+```
+
+The encoders, the defaults that changed in 0.10.0, and what the decoders reach on public corpora: [SSVEP](/personalizer/ssvep).
+
 ## Session-bundle trust contract
 
 `MISessionBundle` / `P300SessionBundle` joblib sidecars are **pickle** payloads:
@@ -123,15 +135,21 @@ p.fit(X_cal, y_cal)
 
 ## Gate calibration
 
-Default decision gates accept **7–78%** of trials across trunks. Pin the realized accept rate with joint gate calibration:
+Default decision gates accept **7–78%** of trials across trunks. Calibrate the gate on held-out trials — and choose what it should promise:
 
 ```python
 p = Personalizer.for_deployment(enc, ["left", "right"])
-p.fit_calibrated(X_cal, y_cal, X_val, y_val, target_accept=0.7)
+
+# Since 0.10.0 on LDA, QDA, Softmax and NimbusProbit: the risk gate —
+# at most 10 % of all trials end in a wrong command being sent.
+p.fit_calibrated(X_cal, y_cal, X_val, y_val)
+
+# The pinned rate (what fit_calibrated did before 0.10.0): promises the rate, nothing else.
+p.fit_calibrated(X_cal, y_cal, X_val, y_val, target_accept=0.7, method="accept_rate")
 ```
 
 <Note>
-  `fit_calibrated` calibrates the confidence threshold within trials that pass the entropy ceiling. At $K > 2$, the joint gate guarantees the realized accept rate matches `target_accept` on validation data, rather than being eroded by independent entropy rejection.
+  The pinned rate calibrates the confidence threshold within trials that pass the entropy ceiling. On three or more classes the ceiling can stand in the way of its target; the SDK warns and reports the maximum, and `calibrate_decision_gate(..., entropy="yield")` is the other road. The certificates, their promises and their limits: [Trust & calibration](/personalizer/trust-and-calibration).
 </Note>
 
 ## Next read
@@ -146,7 +164,10 @@ p.fit_calibrated(X_cal, y_cal, X_val, y_val, target_accept=0.7)
   <Card title="BrainState" icon="brain" href="/personalizer/brain-state">
     strict / permissive gates
   </Card>
-  <Card title="Migration to 0.8" icon="arrow-right" href="/python-sdk/migration-0.8">
-    Upgrading to 0.8
+  <Card title="Trust & calibration" icon="shield-check" href="/personalizer/trust-and-calibration">
+    Certificates, the pinned rate, and what each promises
+  </Card>
+  <Card title="SSVEP" icon="activity" href="/personalizer/ssvep">
+    Filter-bank CCA, TRCA and TDCA on raw epochs
   </Card>
 </Columns>

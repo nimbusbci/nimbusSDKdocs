@@ -35,6 +35,8 @@ This installs the core package with all required dependencies:
 
 Requires Python `>=3.11,<3.14` (CPython 3.11–3.13 wheels).
 
+The current release is **0.10.0** (2026-12-01). It ships wheels only — no sdist — for macOS (Intel and Apple Silicon), Linux x86_64, and 64-bit Windows.
+
 ## Optional Dependencies
 
 Install optional features as needed:
@@ -174,7 +176,7 @@ print("Personalizer smoke test works")
 Expected output:
 
 ```text
-nimbus-bci version: 0.8.2
+nimbus-bci version: 0.10.0
 Personalizer / wrap / BrainState imported successfully
 Core heads imported successfully
 Personalizer smoke test works
@@ -192,7 +194,7 @@ pip install nimbus-bci
 
 ### Linux
 
-Pre-built wheels for **x86_64** use the `manylinux_2_28` platform tag. Other architectures fall back to building from the sdist (requires a C compiler and Cython).
+Pre-built wheels for **x86_64** use the `manylinux_2_28` platform tag. From 0.10.0 no sdist is published, so other architectures — aarch64, musl, 32-bit — cannot install the package.
 
 ```bash
 pip install nimbus-bci
@@ -258,7 +260,7 @@ Upgrade to the latest version:
 pip install --upgrade nimbus-bci
 ```
 
-Upgrading from 0.6 or 0.7? See [Migration to 0.8](/python-sdk/migration-0.8). For legacy 0.5 codebases, see [Migration to 0.6](/python-sdk/migration-0.6). Full release notes: [Changelog 0.8](/python-sdk/changelog-0.8).
+Upgrading from 0.8 or 0.9? See [Migration to 0.10](/python-sdk/migration-0.10). From 0.6 or 0.7, start with [Migration to 0.8](/python-sdk/migration-0.8); for legacy 0.5 codebases, see [Migration to 0.6](/python-sdk/migration-0.6). Release notes: [Changelog 0.10](/python-sdk/changelog-0.10), [Changelog 0.9](/python-sdk/changelog-0.9), [Changelog 0.8](/python-sdk/changelog-0.8).
 
 Check your version:
 

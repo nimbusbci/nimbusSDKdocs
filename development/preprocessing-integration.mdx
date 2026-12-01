@@ -5,7 +5,7 @@ keywords: ["preprocessing integration", "MNE-Python", "EEGLAB", "OpenViBE", "MAT
 icon: "link"
 ---
 
-Nimbus expects embeddings or preprocessed features, not raw EEG. This page covers the handoff between external EEG tools and Nimbus SDKs: feature shape, label conventions, export formats, and validation.
+Nimbus expects embeddings or preprocessed features, not raw EEG. This page covers the handoff between external EEG tools and Nimbus SDKs: feature shape, label conventions, export formats, and validation. The exception is the SSVEP recipe, `Personalizer.for_ssvep(...)`, which takes raw epochs (0.9.0); see [SSVEP](/personalizer/ssvep).
 
 <Note>
 For preprocessing theory and recommended feature pipelines, start with [Preprocessing Requirements](/inference-configuration/preprocessing-requirements). For Python-native MNE workflows, use [Python SDK MNE Integration](/python-sdk/mne-integration). Encoder / Personalizer handoff: [Personalizer & Middleware](/personalizer/overview).

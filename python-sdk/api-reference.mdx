@@ -41,11 +41,14 @@ adapter = Personalizer.for_deployment(enc, ["left", "right"], paradigm="motor_im
 # adapter = Personalizer.for_p300(["NonTarget", "Target"])  # needs [riemann]
 ```
 
-**Factories:** `for_deployment`, `for_research`, `for_features`, `for_riemann`, `for_p300`, `for_balora` (needs `[train]`).
+**Factories:** `for_deployment`, `for_research`, `for_features`, `for_riemann`, `for_p300`, `for_ssvep` (SSVEP on raw epochs, 0.9.0), `for_balora` (needs `[train]`); research recipes `for_errp` and `for_sleep` (0.10.0, no certified cell).
 
 **Methods:**
 - `fit(X, y, *, input_sfreq=None)` — calibrate on labeled trials
-- `fit_calibrated(X, y, X_val, y_val, *, target_accept=...)` — fit + pin joint decision-gate accept rate
+- `fit_calibrated(X, y, X_val, y_val, *, method=None, alpha=0.1, target_accept=0.7, max_set_size=1)` — fit, then calibrate the gate on held-out trials. `method=None` is the head's own gate: the **risk gate** on `NimbusProbit`, `NimbusLDA`, `NimbusQDA` and `NimbusSoftmax` (0.10.0), the pinned accept rate otherwise. `"risk"`, `"conformal"` and `"accept_rate"` name one.
+- `calibrate_risk_gate(X_val, y_val, *, alpha=0.1)` — a bar that bounds wrong commands: at most `alpha` of all trials end in a wrong command being sent. Returns a summary dict; sets `risk_gate_`
+- `calibrate_conformal_gate(X_val, y_val, *, alpha=0.1, max_set_size=1, randomized=True, seed=0)` — certified prediction sets: the true label is in the set at least `1 − alpha` of the time. Returns a summary dict; sets `conformal_gate_`
+- `calibrate_decision_gate(X_val, y_val, *, target_accept=0.7, entropy="keep")` — pin the accept rate. `entropy="yield"` lets the entropy ceiling give way as far as the target needs (0.10.0)
 - `partial_fit(X, y, classes=None)` — cumulative online head update (governed when `safety=` is configured)
 - `adapt(X, y=None, level=...)` — label-agnostic adaptation gateway
 - `adapt_async(...)` — shadow trunk adaptation with atomic commit
@@ -63,7 +66,7 @@ Also exported: `Recipe`, `UserProfile`, `BrainStateBatch`, `HeadSnapshot`, `Pers
 **Constructor Configuration (0.8):**
 - `x_kind` (`"epochs"` | `"embeddings"`, default `"epochs"`): Set to `"embeddings"` when inputs are already pre-encoded feature vectors. Trunk adaptation and reference tracking raise `PersonalizerInputError` under `"embeddings"`.
 - `safety` (`SafetyConfig` or `None`, default `None`): Opt-in governance for online adaptation (`LabelBudget`, `AdaptationGovernor`, `DriftMonitor`, `SafetyMonitor`).
-- `decision` (`DecisionConfig`): Presets `"strict"` (default for deployment), `"permissive"`, or `"aggressive"`.
+- `decision` (`DecisionConfig`): Presets `"strict"` (default for deployment), `"permissive"`, or `"aggressive"`. `entropy_threshold=` sets the ceiling in bits (`None` keeps the class-count rule, 0.10.0).
 
 **Paradigm helpers** (see [Paradigms & profiles](/personalizer/paradigms)):
 
@@ -71,13 +74,13 @@ Also exported: `Recipe`, `UserProfile`, `BrainStateBatch`, `HeadSnapshot`, `Pers
 - `fit_p300_session` / `P300SessionBundle` — xDAWN→tangent + day-2 bundle (`trusted=True` on load)
 - Session bundles verify `sidecar_sha256` before unpickling joblib sidecars (format 2)
 
-**Also see:** [Online Safety Layer](/personalizer/safety) · [Transforms](/personalizer/transforms) · [Research / PEFT](/personalizer/research-peft) · [Migration to 0.8](/python-sdk/migration-0.8)
+**Also see:** [Trust & calibration](/personalizer/trust-and-calibration) · [SSVEP](/personalizer/ssvep) · [Online Safety Layer](/personalizer/safety) · [Transforms](/personalizer/transforms) · [Research / PEFT](/personalizer/research-peft) · [Migration to 0.10](/python-sdk/migration-0.10)
 
 **Notes:**
 - Prefer factories over raw constructors for common cases
 - Decision presets: `"strict"` / `"permissive"` / `"aggressive"`
 - `encoder=None` / `for_features` uses classical features already shaped `(n, d)`
-- `head="softmax"` requires `pip install nimbus-bci[softmax]`
+- `head="softmax"` requires `pip install nimbus-bci[softmax]`; `head="probit"` (0.10.0) needs no extra; `head="fusion"` is built by `for_ssvep`
 - Default `partial_fit` is cumulative (`λ=1`); optional forgetting uses `λ\<1` on LDA/QDA
 - After `load` / `from_profile`, pass `X_ref=` to `recommend_adapt` when needed
 - Trial rejection (`BrainState.rejected`) ≠ adapt recommendation (`should_adapt`)
@@ -101,9 +104,13 @@ Optional shortcuts: `wrap_eegnet(clf)`, `wrap_braindecode(module, kind="eegnetv4
 
 App-facing decision object.
 
-**Fields:** `intent`, `confidence`, `posterior`, `uncertainty`, `alternatives`, `need_more_data`, `rejected`, `rejection_reason`, `embedding`, `user_id`, `model_id`, `paradigm`, `extras`
+**Fields:** `intent`, `confidence`, `posterior`, `uncertainty`, `alternatives`, `need_more_data`, `rejected`, `rejection_reason`, `prediction_set`, `embedding`, `user_id`, `model_id`, `paradigm`, `extras`
+
+**Gate verdicts in `extras`** (each appears once its gate is calibrated): `gate_calibrated` — a certificate, not the fixed gate, decided this trial; `conformal_set` — what the conformal gate certified by itself; `risk_passed` — whether the risk gate let the trial through; `conformal_stale` / `risk_stale` — the head changed since that certificate was calibrated.
 
 **Methods:** `to_dict()` — JSON-friendly export (`brain_state_version` currently `1`)
+
+Guide: [Trust & calibration](/personalizer/trust-and-calibration)
 
 ### Prediction / decide
 
@@ -252,9 +259,84 @@ Exception raised when an adaptation site is blocked by a safety control.
 - `state`: Current state dict explaining the restriction
 - `remedy`: Human-readable remediation advice
 
+## Trust & calibration
+
+Guide first: [Trust & calibration](/personalizer/trust-and-calibration) — what each gate promises, and where it stops.
+
+```python
+from nimbus_bci import Personalizer
+
+p = Personalizer.for_deployment(enc, ["left_hand", "right_hand"]).fit(X_cal, y_cal)
+
+p.calibrate_risk_gate(X_val, y_val, alpha=0.1)              # at most 10 % of all trials wrong commands
+p.calibrate_conformal_gate(X_val, y_val, alpha=0.1)         # 90 % coverage; prediction_set on every trial
+p.calibrate_decision_gate(X_val, y_val, target_accept=0.7)  # pin the accept rate (entropy="keep")
+```
+
+**On `NimbusProbit`, `NimbusLDA`, `NimbusQDA` and `NimbusSoftmax`** (0.10.0) a fresh certificate replaces the confidence floor and entropy ceiling, and `fit_calibrated` fits the risk gate unless `method` is given (`"accept_rate"` keeps the pinned rate). Without a certificate the fixed gate stays and `BrainState.extras["gate_calibrated"]` is `False`. A certificate is void after any update of the head: `Personalizer.risk_stale`, `Personalizer.conformal_stale`.
+
+**Deciding inside a certified set:**
+
+```python
+from nimbus_bci import choose_within_sets, spell_with_prior
+
+picked = choose_within_sets(posteriors, prediction_sets, log_prior)   # best member of each set; -1 if empty
+typed = spell_with_prior(posteriors, prediction_sets, prior_fn)      # greedy left-to-right spelling
+```
+
+The pick is confined to the set and abstains on an empty one. It raises the information rate, not the guarantee.
+
+**Also exported:** `nimbus_bci.metrics.risk_gate` (`RiskGate`, `risk_control_bar`, `evaluate_risk_gate`); `evaluate_personalizer` returns `conformal` and `risk` readouts on held-out trials.
+
+## SSVEP
+
+Guide first: [SSVEP](/personalizer/ssvep).
+
+```python
+from nimbus_bci import Personalizer, SsvepTdcaEncoder
+
+p = Personalizer.for_ssvep(
+    classes, stim_freqs,          # one class and one frequency per stimulus
+    sfreq=250.0,                  # mandatory
+    method="tdca",                # "fbcca" (label-free) | "trca" | "tdca"
+    head="fusion",                # the classic decision rule as the head (needs transform=None)
+).fit(X_cal, y_cal)               # X: raw epochs (trials, channels, times)
+```
+
+**Encoders:** `SsvepFbccaEncoder`, `SsvepFbtrcaEncoder`, `SsvepTdcaEncoder`; factories `make_fbcca_encoder`, `make_trca_encoder`, `make_tdca_encoder` (`stim_freqs`, then `sfreq`, `n_harmonics`, `bands`, `filter_bank`). Each carries the classic decision as a method (`fbcca_scores`, `fbtrca_scores`, `fbtdca_scores`).
+
+**Filter bank and math:** `nimbus_bci.ssvep.filters` — `SubBand`, `reference_filter_bank`, `apply_band`; `trca_filter`, `fbtrca_features`, `filter_bank_weights`. A reference harmonic past Nyquist raises; so does a bank designed for another sampling rate.
+
 ## Classifiers
 
 Bayesian heads used by `Personalizer(head=...)` and as standalone sklearn classifiers.
+
+### NimbusProbit
+
+Bayesian probit head read by expectation propagation — honest confidence on a few trials over features that outnumber them (0.10.0). Guide: [NimbusProbit (Python)](/models/nimbusprobit-python).
+
+```python
+from nimbus_bci import NimbusProbit
+
+clf = NimbusProbit(tau2=1.0, bias_var=100.0).fit(Z_train, y_train)   # (n_trials, n_features)
+probabilities = clf.predict_proba(Z_test)
+clf.partial_fit(Z_new, y_new)   # recomputes the posterior on every labelled trial
+```
+
+No extra required. `forgetting` and a per-trial `weight` are not supported and raise.
+
+### NimbusFusion
+
+The classic SSVEP band-fusion decision as a head: `predict` is the rule, `predict_proba` the learned posterior over its sharpness (0.10.0). Guide: [NimbusFusion (Python)](/models/nimbusfusion).
+
+```python
+from nimbus_bci import NimbusFusion
+
+clf = NimbusFusion().fit(Z_train, y_train)   # Z: (n_trials, n_bands * n_classes), band-major
+labels = clf.predict(Z_test)                 # the classic rule, exactly
+```
+
+Usually built by `Personalizer.for_ssvep(..., head="fusion")`.
 
 ### NimbusLDA
 

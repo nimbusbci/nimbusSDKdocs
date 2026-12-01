@@ -16,10 +16,24 @@ icon: "brain"
 | `alternatives` | Other `IntentHypothesis` entries |
 | `need_more_data` | Ask for more evidence / calibration |
 | `rejected` / `rejection_reason` | Decision gate outcome |
+| `prediction_set` | The classes the gate let through after every check; `()` when rejected (since 0.9.0) |
 | `embedding` | Optional embedding snapshot |
 | `user_id` / `model_id` / `paradigm` | Provenance stamps |
 
 Use `BrainState.to_dict()` for JSON-friendly export (`brain_state_version` is currently `1`).
+
+## The gate's verdict
+
+The fixed checks of `DecisionConfig` are one gate. Since 0.9 a **certificate** calibrated on held-out trials can be another, and on `NimbusProbit`, `NimbusLDA`, `NimbusQDA` and `NimbusSoftmax` (0.10.0) it replaces the fixed checks. Whatever decided a trial, `extras` says which:
+
+| `extras` key | Meaning |
+| --- | --- |
+| `gate_calibrated` | `True` when a certificate, not the fixed gate, decided this trial |
+| `conformal_set` | What the conformal gate certified by itself, before the risk gate acted |
+| `risk_passed` | Whether the risk gate let the trial through |
+| `conformal_stale` / `risk_stale` | The head changed since that certificate was calibrated: the guarantee is suspended |
+
+Each key appears once its gate is calibrated. What each certificate promises, and where it stops: [Trust & calibration](/personalizer/trust-and-calibration).
 
 ## Trial gate vs adapt recommendation
 
@@ -103,5 +117,7 @@ See also [Python Streaming Inference](/python-sdk/streaming-inference) for the s
   <Card title="Overview" icon="layers" href="/personalizer/overview">
   </Card>
   <Card title="Streaming" icon="activity" href="/python-sdk/streaming-inference">
+  </Card>
+  <Card title="Trust & calibration" icon="shield-check" href="/personalizer/trust-and-calibration">
   </Card>
 </CardGroup>

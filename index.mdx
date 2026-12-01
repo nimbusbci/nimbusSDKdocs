@@ -7,7 +7,7 @@ icon: "brain"
 
 _Bayesian personalization for frozen EEG encoders — and classical BCI heads when you already have features._
 
-Nimbus owns the personalization layer: wrap any frozen trunk that emits `encode(X) → Z`, adapt online with a Bayesian head (`Personalizer`), and ship apps on `BrainState`. Classical CSP / bandpower / Riemann → `NimbusLDA` workflows remain fully supported.
+Nimbus owns the personalization layer: wrap any frozen trunk that emits `encode(X) → Z`, adapt online with a Bayesian head (`Personalizer`), and ship apps on `BrainState`. Since 0.9 the gate in front of a command can be a certificate — conformal coverage, or a bound on wrong commands — rather than a confidence threshold you had to guess. Classical CSP / bandpower / Riemann → `NimbusLDA` workflows remain fully supported.
 
 <img
   src="/images/hero.png"
@@ -47,6 +47,9 @@ Nimbus owns the personalization layer: wrap any frozen trunk that emits `encode(
   <Card title="Production Guardrails" icon="check" href="/inference-configuration/error-handling">
     Validation, quality gates, diagnostics, and deployment patterns.
   </Card>
+  <Card title="Certified Decisions" icon="shield-check" href="/personalizer/trust-and-calibration">
+    A gate that promises at most alpha wrong commands — or coverage — not just an accept rate.
+  </Card>
 </Columns>
 
 ## Heads (used by Personalizer)
@@ -56,7 +59,8 @@ Nimbus owns the personalization layer: wrap any frozen trunk that emits `encode(
 | `NimbusLDA` | Python + Julia | Fast baseline; default `Personalizer(head="lda")`. |
 | `NimbusQDA` | Python + Julia | Overlapping classes and class-specific covariance. |
 | `NimbusSoftmax` | Python | Multiclass nonlinear boundaries with optional JAX install. |
-| `NimbusProbit` | Julia | Julia-native Bayesian multinomial probit workflows. |
+| `NimbusProbit` | Python + Julia | Honest confidence on few trials over many features (Python, 0.10.0); Julia-native Bayesian probit workflows (Julia). |
+| `NimbusFusion` | Python | SSVEP: the classic filter-bank decision as a head (0.10.0). |
 | `NimbusSTS` | Python | Non-stationary sessions and latent-state adaptation. |
 
 ## Core Workflow
@@ -73,7 +77,7 @@ EEG → frozen encoder → Personalizer → BrainState → confidence-aware acti
 EEG → preprocessing (CSP / bandpower / Riemann) → Nimbus head → confidence-aware action
 ```
 
-Nimbus expects embeddings or preprocessed features — not raw EEG. Start with [Personalizer & Middleware](/personalizer/overview) for the encoder contract, or [Preprocessing Requirements](/inference-configuration/preprocessing-requirements) for classical CSP / bandpower / ERP.
+Nimbus expects embeddings or preprocessed features — not raw EEG, with one exception: the SSVEP recipe, `Personalizer.for_ssvep(...)`, takes raw epochs and builds its features from the known stimulus frequencies. Start with [Personalizer & Middleware](/personalizer/overview) for the encoder contract, or [Preprocessing Requirements](/inference-configuration/preprocessing-requirements) for classical CSP / bandpower / ERP.
 
 ## Documentation map
 
@@ -84,11 +88,11 @@ Nimbus expects embeddings or preprocessed features — not raw EEG. Start with [
   <Card title="Installation and quickstarts" icon="rocket" href="/quickstart">
     Choose Python or Julia and run first inference.
   </Card>
-  <Card title="Migration to 0.8" icon="arrow-right" href="/python-sdk/migration-0.8">
-    Upgrading nimbus-bci to 0.8 and safety controls.
+  <Card title="Migration to 0.10" icon="arrow-right" href="/python-sdk/migration-0.10">
+    Upgrading nimbus-bci from 0.8 or 0.9 to 0.10.
   </Card>
   <Card title="Heads & Models" icon="brain" href="/model-specification">
-    LDA, QDA, Softmax, Probit, STS as Personalizer heads.
+    LDA, QDA, Softmax, Probit, Fusion and STS as Personalizer heads.
   </Card>
   <Card title="Examples" icon="play" href="/examples/basic-examples">
     Compact recipes and higher-level application patterns.
@@ -102,7 +106,7 @@ Nimbus expects embeddings or preprocessed features — not raw EEG. Start with [
     Python does not require an API key. Julia requires an API key to install and use the commercial core.
   </Accordion>
   <Accordion title="Can Nimbus process raw EEG?" icon="activity">
-    No. Nimbus expects embeddings from a frozen encoder (`encode(X) → Z`) or features from preprocessing pipelines such as CSP, bandpower, or ERP extraction.
+    Not directly. Nimbus expects embeddings from a frozen encoder (`encode(X) → Z`) or features from preprocessing pipelines such as CSP, bandpower, or ERP extraction. The one exception is the SSVEP recipe (`Personalizer.for_ssvep`), which takes raw epochs and builds its features from the known stimulus frequencies.
   </Accordion>
   <Accordion title="Which SDK should I start with?" icon="arrow-right">
     Use Python for Personalizer / BrainState app integration, sklearn/MNE workflows, and local development. Use Julia for RxInfer-backed workflows and Julia-native model tooling.

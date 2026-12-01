@@ -62,6 +62,12 @@ while True:
         handle_prediction(result.prediction, result.confidence)
 ```
 
+<Tip>
+  **A pylsl inlet connects at its first use, not when it is constructed**, and an outlet delivers nothing until then. Open both streams before you wait for the first marker, or the first trial of the session never arrives. Have the speller close a block with an `end` marker; without one, a loop should wait an idle timeout after the last marker rather than give up.
+</Tip>
+
+The package's `examples/certified_typing_live.py` runs the deployed SSVEP path this way — a keystroke when both gates pass, a refusal otherwise, one row per attempt with each gate's verdict — and `examples/lsl_speller_standin.py` stands in for a speller application on LSL. See [SSVEP](/personalizer/ssvep).
+
 ## BrainFlow Pattern
 
 Use BrainFlow when you want one API across supported EEG boards.

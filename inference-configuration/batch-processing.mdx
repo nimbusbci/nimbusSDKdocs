@@ -27,7 +27,7 @@ Python product path: calibrate [`Personalizer`](/personalizer/overview) on label
 | Python `BCIData` utilities | `(n_features, n_samples, n_trials)` | Used by lower-level inference helpers. |
 | Julia `BCIData` | `(n_features, n_samples, n_trials)` | Labels are typically 1-indexed integers. |
 
-All batch workflows should use embeddings or preprocessed features, not raw EEG.
+All batch workflows should use embeddings or preprocessed features, not raw EEG. The exception is the SSVEP recipe, `Personalizer.for_ssvep(...)`, which takes raw epochs (0.9.0); see [SSVEP](/personalizer/ssvep).
 
 ## Basic Pattern
 

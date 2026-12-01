@@ -177,6 +177,19 @@ API knobs: [Encoder contract](/personalizer/encoder-contract).
   </Accordion>
 </AccordionGroup>
 
+## The trust layer: how the gate numbers were made
+
+The gate readings on [Trust & calibration](/personalizer/trust-and-calibration) and [SSVEP](/personalizer/ssvep) come from a separate line of evidence: **preregistered cells**. Each cell's protocol — the corpora, the frame, the criteria and the verdict rule — is locked in the benchmark ledger before any real-data readout. The run is then made once and read once, in the locked order, and the readout is recorded verbatim, failures included.
+
+| What the reading covers | Where it stops |
+| --- | --- |
+| The risk gate behind four heads, within a session: wrong commands 3.5–10.5 % of all trials, 36 of 36 cells | One corpus, twelve subjects, offline |
+| The same certificate in the next session: the promise held in 34 of 36 cells | Three corpora, thirty subjects — a reading, not a promise |
+| The SSVEP decoders: 0.97 at 1 s on a 40-target grid (TDCA); 0.966 at 1 s on a corpus the defaults were not chosen on | Public corpora, offline; no live session measured |
+| The heads' accuracy | No accuracy claim for a head as such: on covariance features a plain logistic regression is as accurate as every head measured |
+
+Not claimed: that a gate works across a session change; that a head is the more accurate choice; that any of it has been measured in a live session.
+
 ## Product claim (honest boundaries)
 
 | Regime | When | What happens |
@@ -198,5 +211,7 @@ Not claimed: L1 always beats L0 or LP; QDA always beats LDA; universal ordinal s
   <Card title="BrainState" icon="brain" href="/personalizer/brain-state">
   </Card>
   <Card title="Python Quickstart" icon="rocket" href="/python-sdk/quickstart">
+  </Card>
+  <Card title="Trust & calibration" icon="shield-check" href="/personalizer/trust-and-calibration">
   </Card>
 </CardGroup>
