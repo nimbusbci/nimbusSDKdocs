@@ -36,7 +36,7 @@ Blue `rec %` on the figure = how much of the **L0→L3 accuracy gain** L1 recove
 How the Paper 1 / 1b numbers were produced (datasets, bandpass, session split, synthetic stress): [Evidence → How the experiments work](/personalizer/evidence#how-the-experiments-work-data-flow).
 
 <Info>
-  Classical CSP / bandpower / Riemann features still work. Use `Personalizer.for_features(...)` or the standalone heads (`NimbusLDA`, …) documented under [Models](/model-specification). Upgrading from 0.5? See [Migration to 0.6](/python-sdk/migration-0.6).
+  Classical CSP / bandpower / Riemann features still work. Use `Personalizer.for_features(...)` or the standalone heads (`NimbusLDA`, …) — each head has its own page under Heads & models, starting with [Bayesian LDA](/models/rxlda). Upgrading from 0.5? See the [Changelog](/python-sdk/changelog#upgrading-from-0.5).
 </Info>
 
 ## Start here
@@ -57,7 +57,7 @@ How the Paper 1 / 1b numbers were produced (datasets, bandpass, session split, s
   <Card title="Paradigms & profiles" icon="route" href="/personalizer/paradigms">
     MI / P300 / Riemann recipes and day-2 profiles.
   </Card>
-  <Card title="Transforms" icon="sliders-horizontal" href="/personalizer/transforms">
+  <Card title="Transforms" icon="sliders-horizontal" href="/personalizer/research#embedding-transforms">
     Embedding-space alignment before the head.
   </Card>
 </Columns>

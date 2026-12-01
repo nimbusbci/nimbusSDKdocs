@@ -41,7 +41,7 @@ The SDK performs Bayesian inference on feature-space data — either frozen-enco
 5. **Focus**: NimbusSDK excels at Bayesian personalization and inference, not signal processing
 
 <Note>
-Encoder contract: [Encoder contract](/personalizer/encoder-contract). Classical tool integration: [Real-time Setup](/inference-configuration/real-time-setup).
+Encoder contract: [Encoder contract](/personalizer/encoder-contract). For the SSVEP recipe the SDK takes raw epochs and builds its own features — see [SSVEP](/personalizer/ssvep).
 </Note>
 
 ## Required Preprocessing Pipeline
@@ -304,8 +304,23 @@ Before using NimbusSDK, verify:
 EEG amplitude varies 50-200% across sessions. Proper normalization improves cross-session accuracy by 15-30%.
 </Warning>
 
-For optimal performance, especially when using models across different sessions:
+For optimal performance, especially when using models across different sessions. Estimate the parameters from training or calibration data only, and reuse **those exact parameters** for test and deployment data:
 
+<Tabs>
+  <Tab title="Python">
+```python
+from nimbus_bci import estimate_normalization_params, apply_normalization
+
+norm = estimate_normalization_params(X_train, method="zscore")
+
+X_train_norm = apply_normalization(X_train, norm)
+X_test_norm = apply_normalization(X_test, norm)
+
+clf.fit(X_train_norm, y_train)
+predictions = clf.predict(X_test_norm)
+```
+  </Tab>
+  <Tab title="Julia">
 ```julia
 using NimbusSDK
 
@@ -319,15 +334,29 @@ test_norm = apply_normalization(test_features, norm_params)
 # Save parameters with model
 @save "model.jld2" model norm_params
 ```
+  </Tab>
+</Tabs>
+
+| Method | Use when | Trade-off |
+| --- | --- | --- |
+| `zscore` | Default BCI workflow | Sensitive to extreme outliers |
+| `robust` | Noisy data with artifacts | Less standard, more resilient |
+| `minmax` | Bounded feature ranges are required | Very sensitive to outliers |
+
+Start with `zscore`. Switch to `robust` when artifacts or heavy-tailed features make mean and standard deviation unstable.
+
+The same rules apply to **embedding rows** `Z` before `Personalizer.fit` / `partial_fit`, and to classical CSP / bandpower features before a standalone head. Do **not** normalize raw EEG before feature extraction — extract CSP, bandpower, ERP, or other features first.
+
+**Common pitfalls:**
+
+- **Normalizing train and test separately** — scale leakage and an unstable evaluation.
+- **Forgetting to save the parameters** — deployment data no longer matches the training scale. Save them next to the model, with the SDK version, feature extraction settings, label mapping, and validation metrics.
+- **Changing preprocessing after calibration** — invalidates the saved normalization parameters.
 
 **Impact**:
 - Same session: +1% accuracy
 - Cross-session (next day): +15-25% accuracy
 - Multi-subject transfer: +15-20% accuracy
-
-<Tip>
-See [Feature Normalization](/inference-configuration/feature-normalization) for the recommended train/test scaling workflow.
-</Tip>
 
 ## Preprocessing Diagnostics
 
@@ -365,11 +394,11 @@ end
   <Card title="Real-time Setup" icon="gauge" href="/inference-configuration/real-time-setup">
     Integration with EEG acquisition systems
   </Card>
-  <Card title="Batch Processing" icon="list" href="/inference-configuration/batch-processing">
-    Process multiple trials efficiently
+  <Card title="Python Streaming Inference" icon="activity" href="/python-sdk/streaming-inference">
+    Streaming vs batch, chunk sizes, and aggregation
   </Card>
-  <Card title="Julia SDK" icon="code" href="/julia-sdk/api-reference">
-    Complete SDK reference
+  <Card title="Julia Streaming Inference" icon="rss" href="/julia-sdk/streaming-inference">
+    The Julia streaming API
   </Card>
   <Card title="Code Examples" icon="braces" href="/examples/basic-examples">
     Working preprocessing examples

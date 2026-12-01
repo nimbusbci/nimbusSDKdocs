@@ -5,7 +5,7 @@ keywords: ["real-time setup", "low latency", "LSL", "Lab Streaming Layer", "Brai
 icon: "settings"
 ---
 
-This page owns hardware and acquisition setup: how EEG gets from an amplifier into embedding or feature chunks that Nimbus can consume. For SDK streaming APIs, see [Streaming Inference Configuration](/inference-configuration/streaming-inference), [Python Streaming Inference](/python-sdk/streaming-inference), and [Julia Streaming Inference](/julia-sdk/streaming-inference).
+This page owns hardware and acquisition setup: how EEG gets from an amplifier into embedding or feature chunks that Nimbus can consume. For the SDK streaming APIs and the chunk-size guidance, see [Python Streaming Inference](/python-sdk/streaming-inference) and [Julia Streaming Inference](/julia-sdk/streaming-inference).
 
 <Tip>
 **Online encode path:** amplifier → preprocess → frozen trunk `encode` → embedding chunks → [`Personalizer`](/personalizer/overview) / streaming session → `BrainState`.  
@@ -37,7 +37,7 @@ Nimbus expects **embedding or feature chunks**, not raw EEG. Your acquisition lo
 4. Emit chunks with stable shape: `(n_features, chunk_size)`.
 5. Use the same normalization parameters from training.
 6. Measure latency around preprocessing and SDK inference separately.
-7. Add rejection thresholds for low-confidence or high-entropy decisions.
+7. Decide whether a trial becomes a command through the `BrainState` gate — since 0.9 it can be a certificate rather than a confidence floor you guess; see [Trust & calibration](/personalizer/trust-and-calibration).
 
 ## LSL Pattern
 
@@ -116,16 +116,16 @@ Profile each stage separately. If latency is high, the bottleneck is often acqui
 ## Next Read
 
 <CardGroup cols={2}>
-  <Card title="Streaming Inference Configuration" icon="play" href="/inference-configuration/streaming-inference">
-    Choose chunk sizes and aggregation methods.
-  </Card>
   <Card title="Python Streaming Inference" icon="activity" href="/python-sdk/streaming-inference">
-    Use `StreamingSession` in Python.
+    Chunk sizes, aggregation, and `StreamingSession` in Python.
   </Card>
   <Card title="Julia Streaming Inference" icon="rss" href="/julia-sdk/streaming-inference">
     Use `init_streaming`, `process_chunk`, and `finalize_trial` in Julia.
   </Card>
   <Card title="Preprocessing Requirements" icon="list-filter" href="/inference-configuration/preprocessing-requirements">
     Prepare feature-space inputs correctly.
+  </Card>
+  <Card title="Online Safety Layer" icon="shield-check" href="/personalizer/safety">
+    Guardrails for a live loop: budgets, rollback, and failure modes.
   </Card>
 </CardGroup>

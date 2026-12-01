@@ -33,124 +33,191 @@
     },
     {
       "name": "Changelog",
-      "url": "https://pypi.org/project/nimbus-bci/#history"
-    }
-  ],
-  "tabs": [
-    {
-      "name": "Python SDK",
-      "url": "python-sdk/introduction"
-    },
-    {
-      "name": "Julia SDK",
-      "url": "julia-sdk/quickstart"
+      "url": "/python-sdk/changelog"
     }
   ],
   "navigation": {
-    "groups": [
+    "tabs": [
       {
-        "group": "Getting started",
-        "pages": [
-          "index",
-          "quickstart"
+        "tab": "Python SDK",
+        "icon": "braces",
+        "groups": [
+          {
+            "group": "Getting started",
+            "pages": [
+              "index",
+              "python-sdk/quickstart",
+              "python-sdk/installation",
+              "python-sdk/changelog"
+            ]
+          },
+          {
+            "group": "Personalizer",
+            "pages": [
+              "personalizer/overview",
+              "personalizer/encoder-contract",
+              "personalizer/brain-state",
+              "personalizer/trust-and-calibration",
+              "personalizer/paradigms",
+              "personalizer/ssvep",
+              "personalizer/safety",
+              "personalizer/evidence",
+              "personalizer/research",
+              "python-sdk/active-learning"
+            ]
+          },
+          {
+            "group": "Pipelines & integration",
+            "pages": [
+              "inference-configuration/preprocessing-requirements",
+              "python-sdk/streaming-inference",
+              "inference-configuration/real-time-setup",
+              "python-sdk/mne-integration",
+              "python-sdk/sklearn-integration",
+              "examples/basic-examples"
+            ]
+          },
+          {
+            "group": "Heads & models",
+            "pages": [
+              "models/rxlda",
+              "models/rxgmm",
+              "models/rxpolya",
+              "models/nimbusprobit-python",
+              "models/nimbusfusion",
+              "models/rxsts"
+            ]
+          },
+          {
+            "group": "Concepts",
+            "pages": [
+              "core-concepts/why-bayesian-bci"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "python-sdk/api-reference"
+            ]
+          }
         ]
       },
       {
-        "group": "Personalizer",
-        "pages": [
-          "personalizer/overview",
-          "personalizer/encoder-contract",
-          "personalizer/brain-state",
-          "personalizer/trust-and-calibration",
-          "personalizer/paradigms",
-          "personalizer/ssvep",
-          "personalizer/safety",
-          "personalizer/transforms",
-          "personalizer/research-peft",
-          "python-sdk/active-learning",
-          "personalizer/evidence"
-        ]
-      },
-      {
-        "group": "Python SDK",
-        "pages": [
-          "python-sdk/introduction",
-          "python-sdk/installation",
-          "python-sdk/quickstart",
-          "python-sdk/migration-0.10",
-          "python-sdk/changelog-0.10",
-          "python-sdk/changelog-0.9",
-          "python-sdk/migration-0.8",
-          "python-sdk/changelog-0.8",
-          "python-sdk/migration-0.6",
-          "python-sdk/changelog-0.6",
-          "python-sdk/mne-integration",
-          "python-sdk/sklearn-integration",
-          "python-sdk/streaming-inference",
-          "python-sdk/api-reference"
-        ]
-      },
-      {
-        "group": "Inference & pipelines",
-        "pages": [
-          "inference-configuration/preprocessing-requirements",
-          "inference-configuration/feature-normalization",
-          "inference-configuration/real-time-setup",
-          "inference-configuration/batch-processing",
-          "inference-configuration/streaming-inference",
-          "inference-configuration/error-handling"
-        ]
-      },
-      {
-        "group": "Heads & models",
-        "pages": [
-          "model-specification",
-          "models/rxlda",
-          "models/rxgmm",
-          "models/rxpolya",
-          "models/nimbusprobit",
-          "models/nimbusprobit-python",
-          "models/nimbusfusion",
-          "models/rxsts"
-        ]
-      },
-      {
-        "group": "Concepts",
-        "pages": [
-          "core-concepts/why-bayesian-bci",
-          "core-concepts/probabilistic-ai"
-        ]
-      },
-      {
-        "group": "Julia SDK",
-        "pages": [
-          "julia-sdk/quickstart",
-          "julia-sdk/api-reference",
-          "julia-sdk/streaming-inference",
-          "core-concepts/message-passing"
-        ]
-      },
-      {
-        "group": "Cloud API",
-        "pages": [
-          "cloud-api/introduction",
-          "cloud-api/authentication",
-          "cloud-api/inference-endpoints"
-        ]
-      },
-      {
-        "group": "Examples",
-        "pages": [
-          "examples/basic-examples",
-          "examples/advanced-applications",
-          "examples/industry-use-cases",
-          "development",
-          "development/preprocessing-integration"
+        "tab": "Julia SDK & Cloud API",
+        "icon": "code",
+        "groups": [
+          {
+            "group": "Julia SDK",
+            "pages": [
+              "julia-sdk/quickstart",
+              "julia-sdk/streaming-inference",
+              "julia-sdk/api-reference",
+              "models/nimbusprobit"
+            ]
+          },
+          {
+            "group": "Concepts",
+            "pages": [
+              "core-concepts/message-passing"
+            ]
+          },
+          {
+            "group": "Cloud API",
+            "pages": [
+              "cloud-api/introduction",
+              "cloud-api/authentication",
+              "cloud-api/inference-endpoints"
+            ]
+          }
         ]
       }
     ]
   },
   "redirects": [
+    {
+      "source": "/python-sdk/migration-0.10",
+      "destination": "/python-sdk/changelog#upgrading-from-0.8-or-0.9"
+    },
+    {
+      "source": "/python-sdk/changelog-0.10",
+      "destination": "/python-sdk/changelog#0.10.0--2026-12-01"
+    },
+    {
+      "source": "/python-sdk/changelog-0.9",
+      "destination": "/python-sdk/changelog#0.9.0--2026-11-17"
+    },
+    {
+      "source": "/python-sdk/migration-0.8",
+      "destination": "/python-sdk/changelog#upgrading-from-0.6-or-0.7"
+    },
+    {
+      "source": "/python-sdk/changelog-0.8",
+      "destination": "/python-sdk/changelog#0.8.x-and-0.7.x--2026-09-to-2026-10"
+    },
+    {
+      "source": "/python-sdk/migration-0.6",
+      "destination": "/python-sdk/changelog#upgrading-from-0.5"
+    },
+    {
+      "source": "/python-sdk/changelog-0.6",
+      "destination": "/python-sdk/changelog#0.6.0--2026-09-13"
+    },
+    {
+      "source": "/quickstart",
+      "destination": "/python-sdk/quickstart"
+    },
+    {
+      "source": "/python-sdk/introduction",
+      "destination": "/python-sdk/quickstart"
+    },
+    {
+      "source": "/inference-configuration/streaming-inference",
+      "destination": "/python-sdk/streaming-inference"
+    },
+    {
+      "source": "/inference-configuration/batch-processing",
+      "destination": "/examples/basic-examples"
+    },
+    {
+      "source": "/inference-configuration/feature-normalization",
+      "destination": "/inference-configuration/preprocessing-requirements#feature-normalization"
+    },
+    {
+      "source": "/inference-configuration/error-handling",
+      "destination": "/personalizer/safety"
+    },
+    {
+      "source": "/examples/industry-use-cases",
+      "destination": "/examples/basic-examples"
+    },
+    {
+      "source": "/examples/advanced-applications",
+      "destination": "/examples/basic-examples"
+    },
+    {
+      "source": "/development",
+      "destination": "/personalizer/safety"
+    },
+    {
+      "source": "/development/preprocessing-integration",
+      "destination": "/inference-configuration/preprocessing-requirements"
+    },
+    {
+      "source": "/core-concepts/probabilistic-ai",
+      "destination": "/personalizer/trust-and-calibration"
+    },
+    {
+      "source": "/personalizer/transforms",
+      "destination": "/personalizer/research#embedding-transforms"
+    },
+    {
+      "source": "/personalizer/research-peft",
+      "destination": "/personalizer/research#trunk-adaptation-balora-and-peft-arms"
+    },
+    {
+      "source": "/model-specification",
+      "destination": "/models/rxlda"
+    },
     {
       "source": "/python-sdk/middleware",
       "destination": "/personalizer/overview"
@@ -181,7 +248,7 @@
     },
     {
       "source": "/core-concepts/uncertainty-handling",
-      "destination": "/core-concepts/probabilistic-ai"
+      "destination": "/personalizer/trust-and-calibration"
     },
     {
       "source": "/core-concepts/real-time-processing",
@@ -257,11 +324,11 @@
           },
           {
             "label": "Python SDK",
-            "href": "/python-sdk/introduction"
+            "href": "/python-sdk/quickstart"
           },
           {
             "label": "Changelog",
-            "href": "https://pypi.org/project/nimbus-bci/#history"
+            "href": "/python-sdk/changelog"
           }
         ]
       },

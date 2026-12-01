@@ -16,7 +16,7 @@ Complete reference for the nimbus-bci Python library.
   <Card title="Python SDK Quickstart" icon="rocket" href="/python-sdk/quickstart">
     Fit a Personalizer (or classical head) before diving into full API details.
   </Card>
-  <Card title="Model Selection" icon="brain" href="/model-specification">
+  <Card title="Model Selection" icon="brain" href="/models/rxlda">
     Compare NimbusLDA, NimbusQDA, NimbusSoftmax, and NimbusSTS heads.
   </Card>
 </CardGroup>
@@ -74,7 +74,7 @@ Also exported: `Recipe`, `UserProfile`, `BrainStateBatch`, `HeadSnapshot`, `Pers
 - `fit_p300_session` / `P300SessionBundle` — xDAWN→tangent + day-2 bundle (`trusted=True` on load)
 - Session bundles verify `sidecar_sha256` before unpickling joblib sidecars (format 2)
 
-**Also see:** [Trust & calibration](/personalizer/trust-and-calibration) · [SSVEP](/personalizer/ssvep) · [Online Safety Layer](/personalizer/safety) · [Transforms](/personalizer/transforms) · [Research / PEFT](/personalizer/research-peft) · [Migration to 0.10](/python-sdk/migration-0.10)
+**Also see:** [Trust & calibration](/personalizer/trust-and-calibration) · [SSVEP](/personalizer/ssvep) · [Online Safety Layer](/personalizer/safety) · [Research: transforms & PEFT](/personalizer/research) · [Changelog](/python-sdk/changelog)
 
 **Notes:**
 - Prefer factories over raw constructors for common cases
