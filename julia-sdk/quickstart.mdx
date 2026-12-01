@@ -200,7 +200,7 @@ Always:
 2. Apply same params to test/deployment data
 3. Save params with your model
 
-See [Feature Normalization](/inference-configuration/feature-normalization) for details.
+See [Preprocessing Requirements](/inference-configuration/preprocessing-requirements#feature-normalization) for details.
 </Warning>
 
 <Tip>
@@ -297,7 +297,7 @@ Now that you have NimbusSDK running, explore these advanced features:
   <Card title="Julia SDK Reference" icon="code" href="/julia-sdk/api-reference">
     Complete SDK documentation with all functions and types
   </Card>
-  <Card title="Feature Normalization" icon="arrow-up-down" href="/inference-configuration/feature-normalization">
+  <Card title="Feature Normalization" icon="arrow-up-down" href="/inference-configuration/preprocessing-requirements#feature-normalization">
     Critical guide for cross-session BCI performance (+15-30% accuracy)
   </Card>
   <Card title="Bayesian LDA (NimbusLDA)" icon="brain" href="/models/rxlda">
@@ -315,10 +315,10 @@ Now that you have NimbusSDK running, explore these advanced features:
   <Card title="Preprocessing Guide" icon="settings" href="/inference-configuration/preprocessing-requirements">
     Critical guide on preparing your EEG data
   </Card>
-  <Card title="Batch Processing" icon="list" href="/inference-configuration/batch-processing">
+  <Card title="Basic Examples" icon="play" href="/examples/basic-examples">
     Process multiple trials efficiently
   </Card>
-  <Card title="Streaming Inference" icon="activity" href="/inference-configuration/streaming-inference">
+  <Card title="Streaming Inference" icon="activity" href="/python-sdk/streaming-inference">
     Real-time chunk-by-chunk processing
   </Card>
 </CardGroup>
@@ -329,13 +329,13 @@ Now that you have NimbusSDK running, explore these advanced features:
   <Card title="Motor Imagery BCI" icon="gamepad" href="/examples/basic-examples">
     Control devices with imagined movements using CSP features
   </Card>
-  <Card title="P300 Speller" icon="keyboard" href="/examples/advanced-applications">
+  <Card title="P300 Speller" icon="keyboard" href="/examples/basic-examples">
     Communication interfaces using event-related potentials
   </Card>
-  <Card title="SSVEP Control" icon="eye" href="/examples/advanced-applications">
+  <Card title="SSVEP Control" icon="eye" href="/examples/basic-examples">
     High-speed visual BCI with steady-state responses
   </Card>
-  <Card title="Neurofeedback" icon="cpu" href="/examples/advanced-applications">
+  <Card title="Neurofeedback" icon="cpu" href="/examples/basic-examples">
     Real-time brain state monitoring and training
   </Card>
 </CardGroup>
@@ -347,10 +347,10 @@ Now that you have NimbusSDK running, explore these advanced features:
     Yes. Install the wrapper with `Pkg.add("NimbusSDK")`, then run `NimbusSDK.install_core("your-api-key")` once per machine.
   </Accordion>
   <Accordion title="Can I run inference on raw EEG?" icon="audio-waveform">
-    NimbusSDK.jl expects preprocessed features rather than raw EEG. See [Preprocessing Requirements](/inference-configuration/preprocessing-requirements) and [Feature Normalization](/inference-configuration/feature-normalization).
+    NimbusSDK.jl expects preprocessed features rather than raw EEG. See [Preprocessing Requirements](/inference-configuration/preprocessing-requirements) and [Preprocessing Requirements](/inference-configuration/preprocessing-requirements#feature-normalization).
   </Accordion>
   <Accordion title="What should I read after quickstart?" icon="arrow-right">
-    Continue with the [Julia SDK API Reference](/julia-sdk/api-reference), [Batch Processing](/inference-configuration/batch-processing), and [Streaming Inference](/inference-configuration/streaming-inference).
+    Continue with the [Julia SDK API Reference](/julia-sdk/api-reference), [Basic Examples](/examples/basic-examples).
   </Accordion>
 </AccordionGroup>
 

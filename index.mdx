@@ -35,20 +35,20 @@ Nimbus owns the personalization layer: wrap any frozen trunk that emits `encode(
   <Card title="Why Bayesian BCI Inference" icon="scale" href="/core-concepts/why-bayesian-bci">
     Compare classical LDA, SVM, and deep learning with Nimbus — including ~8–10× cheaper online head updates vs batch refit.
   </Card>
-  <Card title="Probabilistic Outputs" icon="shield" href="/core-concepts/probabilistic-ai">
-    Predictions include posterior probabilities and confidence scores.
-  </Card>
-  <Card title="Real-Time Inference" icon="activity" href="/inference-configuration/streaming-inference">
-    Batch and streaming workflows for low-latency BCI systems.
-  </Card>
-  <Card title="Heads / Models" icon="brain" href="/model-specification">
-    Bayesian heads used by Personalizer and standalone classifiers.
-  </Card>
-  <Card title="Production Guardrails" icon="check" href="/inference-configuration/error-handling">
-    Validation, quality gates, diagnostics, and deployment patterns.
-  </Card>
   <Card title="Certified Decisions" icon="shield-check" href="/personalizer/trust-and-calibration">
     A gate that promises at most alpha wrong commands — or coverage — not just an accept rate.
+  </Card>
+  <Card title="Real-Time Inference" icon="activity" href="/python-sdk/streaming-inference">
+    Batch and streaming workflows for low-latency BCI systems.
+  </Card>
+  <Card title="Production Guardrails" icon="check" href="/personalizer/safety">
+    Label budgets, drift monitors, rollback, and the failure modes of a live loop.
+  </Card>
+  <Card title="Heads & Models" icon="brain" href="/models/rxlda">
+    The Bayesian heads behind Personalizer, each on its own page.
+  </Card>
+  <Card title="Evidence" icon="chart-line" href="/personalizer/evidence">
+    What was measured, on which corpora, and what it does not show.
   </Card>
 </Columns>
 
@@ -62,6 +62,15 @@ Nimbus owns the personalization layer: wrap any frozen trunk that emits `encode(
 | `NimbusProbit` | Python + Julia | Honest confidence on few trials over many features (Python, 0.10.0); Julia-native Bayesian probit workflows (Julia). |
 | `NimbusFusion` | Python | SSVEP: the classic filter-bank decision as a head (0.10.0). |
 | `NimbusSTS` | Python | Non-stationary sessions and latent-state adaptation. |
+
+Both SDKs implement the same Bayesian model families with different design philosophies:
+
+| | Python SDK (`nimbus-bci`) | Julia SDK (`NimbusSDK.jl`) |
+| --- | --- | --- |
+| **Install** | `pip install nimbus-bci` — wheels, no API key | `Pkg.add("NimbusSDK")` + an API key for the commercial core |
+| **API style** | sklearn-compatible classes; `Personalizer` → `BrainState` | Functional + types on the RxInfer.jl ecosystem |
+| **Integrates with** | sklearn pipelines, MNE-Python | Julia model registry tooling |
+| **Use it for** | Production ML pipelines, fully local processing | Research, custom factor-graph models, native Julia performance |
 
 ## Core Workflow
 
@@ -82,20 +91,17 @@ Nimbus expects embeddings or preprocessed features — not raw EEG, with one exc
 ## Documentation map
 
 <Columns cols={2}>
-  <Card title="Personalizer & Middleware" icon="layers" href="/personalizer/overview">
-    Encoder contract and BrainState app surface.
+  <Card title="Installation and quickstart" icon="rocket" href="/python-sdk/quickstart">
+    Install `nimbus-bci` and fit your first Personalizer.
   </Card>
-  <Card title="Installation and quickstarts" icon="rocket" href="/quickstart">
-    Choose Python or Julia and run first inference.
-  </Card>
-  <Card title="Migration to 0.10" icon="arrow-right" href="/python-sdk/migration-0.10">
-    Upgrading nimbus-bci from 0.8 or 0.9 to 0.10.
-  </Card>
-  <Card title="Heads & Models" icon="brain" href="/model-specification">
-    LDA, QDA, Softmax, Probit, Fusion and STS as Personalizer heads.
+  <Card title="Changelog" icon="scroll" href="/python-sdk/changelog">
+    Release and upgrade notes for 0.10.0, 0.9, 0.8, and 0.6.
   </Card>
   <Card title="Examples" icon="play" href="/examples/basic-examples">
-    Compact recipes and higher-level application patterns.
+    Compact recipes: motor imagery, P300, streaming, calibration.
+  </Card>
+  <Card title="Preprocessing Requirements" icon="list-filter" href="/inference-configuration/preprocessing-requirements">
+    Get from raw EEG to features Nimbus can consume.
   </Card>
 </Columns>
 

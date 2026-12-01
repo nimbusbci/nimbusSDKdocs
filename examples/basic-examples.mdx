@@ -196,7 +196,7 @@ final = finalize_trial(session; method=:weighted_vote)
   </Tab>
 </Tabs>
 
-For frozen-encoder product apps, prefer [Personalizer](/personalizer/overview) (batch `predict` → `BrainState`) over a raw streaming session. API detail: [Python Streaming Inference](/python-sdk/streaming-inference), [Streaming inference configuration](/inference-configuration/streaming-inference).
+For frozen-encoder product apps, prefer [Personalizer](/personalizer/overview) (batch `predict` → `BrainState`) over a raw streaming session. API detail: [Python Streaming Inference](/python-sdk/streaming-inference), [Python Streaming Inference](/python-sdk/streaming-inference).
 
 ## Calibration and normalization
 
@@ -221,7 +221,7 @@ test_norm = apply_normalization(test_features, norm)
   </Tab>
 </Tabs>
 
-See [Feature Normalization](/inference-configuration/feature-normalization) for cross-session details.
+See [Preprocessing Requirements](/inference-configuration/preprocessing-requirements#feature-normalization) for cross-session details.
 
 ## Diagnostics
 
@@ -268,7 +268,7 @@ The `examples/` directory in the `nimbus-bci` repository provides runnable end-t
 | `softmax` | Nonlinear multinomial (Python extra) |
 | STS / Probit | Long-session drift (Python) / Julia multinomial |
 
-Full comparison: [Model Specification](/model-specification).
+Full comparison: [Heads & models](/models/rxlda).
 
 ## Next read
 
@@ -282,7 +282,7 @@ Full comparison: [Model Specification](/model-specification).
   <Card title="Python SDK Quickstart" icon="braces" href="/python-sdk/quickstart">
     First Python workflow from install to inference
   </Card>
-  <Card title="Advanced Applications" icon="rocket" href="/examples/advanced-applications">
+  <Card title="Advanced Applications" icon="rocket" href="/examples/basic-examples">
     Higher-level deployment patterns
   </Card>
 </Columns>

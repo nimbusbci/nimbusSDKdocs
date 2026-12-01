@@ -67,7 +67,7 @@ The table below compares **classical / frequentist** approaches with **Bayesian 
 DL = deep learning.
 
 <Note>
-Classical LDA and `NimbusLDA` share the same Gaussian model family. The difference is inference: plug-in MLE probabilities vs. multivariate Student's t posterior predictives, conjugate online updates, and BCI-native reports. See [Probabilistic AI & Uncertainty](/core-concepts/probabilistic-ai) for how those outputs drive rejection and control.
+Classical LDA and `NimbusLDA` share the same Gaussian model family. The difference is inference: plug-in MLE probabilities vs. multivariate Student's t posterior predictives, conjugate online updates, and BCI-native reports. What those outputs are worth when they gate a command — and why since 0.9 the gate can be a certificate — is on [Trust & calibration](/personalizer/trust-and-calibration).
 </Note>
 
 ### When classical methods are enough
@@ -137,16 +137,17 @@ Once you choose Bayesian inference, select the head that matches your signal geo
 | `NimbusLDA` | Fast baseline, well-separated classes, motor imagery |
 | `NimbusQDA` | Overlapping class distributions, P300-style ERPs |
 | `NimbusSoftmax` | Non-Gaussian multiclass boundaries (Python) |
-| `NimbusProbit` | Julia-native multinomial probit workflows |
+| `NimbusProbit` | Honest confidence on a few trials over many features (Python, 0.10.0); Julia-native multinomial probit workflows (Julia) |
+| `NimbusFusion` | SSVEP: the classic filter-bank decision as a head (Python, 0.10.0) |
 | `NimbusSTS` | Non-stationary sessions, latent-state drift (Python) |
 
-See [Model Specification](/model-specification) for the full side-by-side comparison.
+Each head has its own page under Heads & models; the table on the [landing page](/index#heads-used-by-personalizer) lists them by SDK.
 
 ## Next Read
 
 <CardGroup cols={2}>
-  <Card title="Probabilistic AI & Uncertainty" icon="star" href="/core-concepts/probabilistic-ai">
-    Posteriors, confidence scores, and rejection thresholds.
+  <Card title="Trust & calibration" icon="shield-check" href="/personalizer/trust-and-calibration">
+    Posteriors, confidence, and the gate that turns them into a decision.
   </Card>
   <Card title="Message Passing Architecture" icon="arrow-left-right" href="/core-concepts/message-passing">
     Why reactive inference beats batch recompute in streaming BCI.

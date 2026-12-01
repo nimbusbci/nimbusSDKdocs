@@ -5,11 +5,39 @@ keywords: ["streaming inference", "real-time BCI", "chunk processing", "Python S
 icon: "activity"
 ---
 
-Process feature or embedding chunks as they arrive with `StreamingSession` (and `StreamingSessionSTS` for `NimbusSTS`).
+Process feature or embedding chunks as they arrive with `StreamingSession` (and `StreamingSessionSTS` for `NimbusSTS`). This page holds the Python API together with the configuration guidance: when to stream rather than run a batch, chunk sizes, and how chunks combine into a trial decision.
 
 <Note>
-  This page is the **Python API**. Chunk-size guidelines, when to stream vs batch, and aggregation policy live on [Streaming inference configuration](/inference-configuration/streaming-inference). For app-facing decisions on frozen encoders, prefer [Personalizer](/personalizer/overview) and [BrainState](/personalizer/brain-state).
+  For app-facing decisions on frozen encoders, prefer [Personalizer](/personalizer/overview) and [BrainState](/personalizer/brain-state) — a batch `predict` over whole trials. For hardware and acquisition (LSL, BrainFlow), see [Real-time setup](/inference-configuration/real-time-setup).
 </Note>
+
+## Streaming vs batch
+
+Use **batch inference** when full trials are already available — offline evaluation, calibration, model validation. Use **streaming inference** when feature chunks arrive over time and the application needs an update before the whole trial has finished.
+
+```text
+EEG stream -> preprocess / encode -> chunks -> streaming session -> BrainState / final decision
+```
+
+Every streaming setup declares its shape in `BCIMetadata`:
+
+- `sampling_rate`: acquisition rate in Hz.
+- `chunk_size`: number of samples per chunk.
+- `paradigm`: task type such as motor imagery, P300, or SSVEP.
+- `feature_type`: feature representation such as CSP, bandpower, or ERP amplitude.
+- `n_features`: feature count per chunk.
+- `n_classes`: number of output classes.
+- `temporal_aggregation`: how to reduce a feature time structure when the chunks carry one.
+
+## Chunk size
+
+| Chunk duration | Typical use | Trade-off |
+| --- | --- | --- |
+| 0.25–0.5 s | Fast feedback, games, exploratory interfaces | Lower latency, less evidence per chunk |
+| 0.5–1.0 s | Most real-time BCI systems | Balanced responsiveness and confidence |
+| 1.0–2.0 s | Medical or high-stakes decisions | Higher confidence, slower feedback |
+
+Start with 0.5–1.0 s chunks for motor imagery and adjust on confidence, latency, and user experience. At 250 Hz, 0.5 s is `chunk_size=125`.
 
 ## Supported heads
 
@@ -33,7 +61,7 @@ metadata = BCIMetadata(
     feature_type="csp",
     n_features=16,
     n_classes=4,
-    chunk_size=125,  # samples per chunk — see config page for duration guidance
+    chunk_size=125,  # samples per chunk — 0.5 s at 250 Hz
     temporal_aggregation="logvar",
 )
 
@@ -52,7 +80,14 @@ session.reset()  # required before the next trial
 
 ## Aggregation methods
 
-Pass `method=` to `finalize_trial`. Defaults and when to pick each method are documented on [Streaming inference configuration](/inference-configuration/streaming-inference).
+Streaming produces one posterior per chunk. `finalize_trial(method=...)` combines the chunk posteriors into one trial decision:
+
+| Method | Use when |
+| --- | --- |
+| `weighted_vote` | Default — confidence-weighted decisions across chunks |
+| `majority_vote` | Equal weight per chunk |
+| `posterior_mean` | Smooth posterior averaging; the probabilities stay probabilities |
+| `max_confidence` | The task has short, high-signal windows and one chunk should decide |
 
 ```python
 final = session.finalize_trial(method="weighted_vote")   # default
@@ -63,7 +98,7 @@ final = session.finalize_trial(method="posterior_mean")
 
 ## Temporal aggregation
 
-When chunks still have a time axis, `BCIMetadata.temporal_aggregation` reduces them before classification (for example `"logvar"` for CSP). Choose the feature type and aggregation on the [config page](/inference-configuration/streaming-inference); the Python session reads them from `BCIMetadata`.
+When chunks still have a time axis, `BCIMetadata.temporal_aggregation` reduces them before classification — for example `"logvar"` for CSP features. The session reads it from the metadata; it is not a `finalize_trial` argument.
 
 ## Bridge to BrainState
 
@@ -131,21 +166,22 @@ Online updates after a trial still use the classifier’s `partial_fit` on trial
 
 - Chunk shape must match `(metadata.n_features, metadata.chunk_size)`.
 - Always `reset()` between trials so posteriors do not leak.
-- Quality gates (confidence / entropy thresholds) are application policy — see [Streaming inference configuration](/inference-configuration/streaming-inference) and [BrainState](/personalizer/brain-state) presets.
+- What to monitor across a session: confidence (max posterior), entropy, class balance over recent trials, rejection rate, and per-chunk and per-trial latency.
+- Whether a trial becomes a command is application policy. Since 0.9 it can be a certificate — see [Trust & calibration](/personalizer/trust-and-calibration) and the [BrainState](/personalizer/brain-state) presets.
 
 ## Next read
 
 <Columns cols={2}>
-  <Card title="Streaming configuration" icon="play" href="/inference-configuration/streaming-inference">
-    Chunk size, aggregation policy, quality gates
-  </Card>
   <Card title="BrainState" icon="brain" href="/personalizer/brain-state">
-    App-facing intents, presets, and bridges
-  </Card>
-  <Card title="API Reference" icon="book" href="/python-sdk/api-reference">
-    Full symbol reference
+    App-facing intents, presets, and bridges.
   </Card>
   <Card title="Real-time setup" icon="settings" href="/inference-configuration/real-time-setup">
-    LSL, BrainFlow, and acquisition loops
+    LSL, BrainFlow, and acquisition loops.
+  </Card>
+  <Card title="Trust & calibration" icon="shield-check" href="/personalizer/trust-and-calibration">
+    A gate that bounds wrong commands, instead of a confidence floor you guess.
+  </Card>
+  <Card title="API Reference" icon="book" href="/python-sdk/api-reference">
+    Full symbol reference.
   </Card>
 </Columns>

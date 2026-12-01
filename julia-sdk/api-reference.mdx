@@ -1243,7 +1243,7 @@ new_data_norm = apply_normalization(new_data, norm_params)
 ❌ **Never** normalize raw EEG (do it after features)  
 ❌ **Never** forget to save normalization params  
 
-See [Feature Normalization](/inference-configuration/feature-normalization) for the recommended train/test scaling workflow.
+See [Preprocessing Requirements](/inference-configuration/preprocessing-requirements#feature-normalization) for the recommended train/test scaling workflow.
 
 ## Performance Metrics
 
@@ -1539,7 +1539,7 @@ check_model_compatibility(model::BCIModel, data::BCIData) -> Bool
   <Card title="Preprocessing Guide" icon="settings" href="/inference-configuration/preprocessing-requirements">
     How to prepare your EEG data
   </Card>
-  <Card title="Batch Processing" icon="list" href="/inference-configuration/batch-processing">
+  <Card title="Basic Examples" icon="play" href="/examples/basic-examples">
     Efficient offline batch inference
   </Card>
   <Card title="Streaming Inference" icon="activity" href="/inference-configuration/real-time-setup">
