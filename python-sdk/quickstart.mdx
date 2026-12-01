@@ -21,7 +21,7 @@ Before you begin:
 - **Embeddings** from a frozen trunk, or **preprocessed features** (CSP, bandpower, etc.) — see [Encoder contract](/personalizer/encoder-contract) and [preprocessing requirements](/inference-configuration/preprocessing-requirements)
 
 <Tip>
-  nimbus-bci expects **embeddings or preprocessed features**, not raw EEG. Plug a frozen trunk via `wrap()`, or extract CSP / bandpower with MNE-Python.
+  nimbus-bci expects **embeddings or preprocessed features**, not raw EEG. Plug a frozen trunk via `wrap()`, or extract CSP / bandpower with MNE-Python. The exception is the SSVEP recipe, `Personalizer.for_ssvep(...)`, which takes raw epochs (0.9.0); see [SSVEP](/personalizer/ssvep).
 </Tip>
 
 ---
@@ -191,7 +191,11 @@ Before you begin:
 | **NimbusLDA** | Motor imagery, well-separated classes | Default `Personalizer(head="lda")` |
 | **NimbusQDA** | Overlapping distributions (e.g. P300) | Class-specific covariances |
 | **NimbusSoftmax** | Multiclass nonlinear boundaries | Optional: `pip install nimbus-bci[softmax]` |
+| **NimbusProbit** | Honest confidence on a few trials over many features | Since 0.10.0; see [NimbusProbit (Python)](/models/nimbusprobit-python) |
+| **NimbusFusion** | SSVEP: the classic decision as a head | Since 0.10.0; built by `Personalizer.for_ssvep(..., head="fusion")` |
 | **NimbusSTS** | Non-stationary / long sessions | Stateful; see [Bayesian STS](/models/rxsts) |
+
+On `NimbusLDA`, `NimbusQDA`, `NimbusSoftmax` and `NimbusProbit`, `fit_calibrated` fits a certificate — the risk gate — rather than pinning an accept rate. See [Trust & calibration](/personalizer/trust-and-calibration).
 
 ## Continue with
 
@@ -214,17 +218,23 @@ Before you begin:
   <Card title="API Reference" icon="book" href="/python-sdk/api-reference">
     Full symbol reference
   </Card>
+  <Card title="Trust & calibration" icon="shield-check" href="/personalizer/trust-and-calibration">
+    The conformal and risk gates, and what each promises
+  </Card>
+  <Card title="SSVEP" icon="activity" href="/personalizer/ssvep">
+    Filter-bank CCA, TRCA and TDCA on raw epochs
+  </Card>
 </Columns>
 
 ## Quickstart FAQ
 
 <AccordionGroup>
   <Accordion title="Can I use nimbus-bci with raw EEG?" icon="circle-question-mark">
-    Not directly. Expect embeddings or preprocessed features (CSP, bandpower, ERP). See [Preprocessing Requirements](/inference-configuration/preprocessing-requirements).
+    Not directly — with one exception. Expect embeddings or preprocessed features (CSP, bandpower, ERP); see [Preprocessing Requirements](/inference-configuration/preprocessing-requirements). The SSVEP recipe, `Personalizer.for_ssvep(...)`, is the exception: it takes raw epochs shaped `(trials, channels, times)` and builds its features from the known stimulus frequencies. See [SSVEP](/personalizer/ssvep).
   </Accordion>
 
   <Accordion title="Which classifier should I start with?" icon="brain">
-    Start with `NimbusLDA` (default Personalizer head). Try `NimbusQDA` for overlapping distributions, and `NimbusSTS` for non-stationary sessions.
+    Start with `NimbusLDA` (default Personalizer head). Try `NimbusQDA` for overlapping distributions, `NimbusProbit` when a frozen trunk gives you few trials over many features, `NimbusFusion` for SSVEP, and `NimbusSTS` for non-stationary sessions.
   </Accordion>
 
   <Accordion title="Where do Riemannian / P300 recipes live?" icon="code">

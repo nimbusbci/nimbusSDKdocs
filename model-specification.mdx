@@ -140,18 +140,13 @@ See [Basic Examples - P300 Detection](/examples/basic-examples#p300-detection) f
 
 ### SSVEP (Steady-State Visual Evoked Potential)
 
-**Recommended Model**: NimbusLDA or NimbusQDA
+**Recommended recipe**: `Personalizer.for_ssvep(classes, stim_freqs, sfreq=..., method="tdca", head="fusion")` — the filter-bank decoders on raw epochs, with the classic decision rule as the head.
 
-- **4-target**: 85-95% accuracy, use NimbusLDA
-- **6+ target**: 80-90% accuracy, use NimbusQDA
-- **Inference**: 10-20ms per trial
-- **ITR**: 30-50 bits/minute
+- **Accuracy, offline on public corpora**: 0.97 at a 1 s window on a 40-target grid (Wang2016); 0.966 at 1 s on a 12-target corpus the defaults were not chosen on (Nakanishi 2015).
+- **A gate on it**: the risk gate kept its promise at every window measured; at 1 s it sent 99.6 % of the trials with 2.7 % wrong commands.
+- **Limits**: three public corpora, offline; no live session has been measured. On MAMEM3 the encoders sit at chance.
 
-**Model Selection:**
-- **NimbusLDA**: For 2-4 targets with well-separated frequencies
-- **NimbusQDA**: For 6+ targets with overlapping harmonics
-
-See [Advanced Applications](/examples/advanced-applications) for deployment patterns and model-combination guidance.
+The encoders, the defaults, and the corrections made in 0.10.0: [SSVEP](/personalizer/ssvep). See [Advanced Applications](/examples/advanced-applications) for deployment patterns and model-combination guidance.
 
 ### Paradigm Comparison
 
@@ -159,7 +154,7 @@ See [Advanced Applications](/examples/advanced-applications) for deployment patt
 |----------|-------------------|------------------|-----|---------------|
 | **Motor Imagery** | NimbusLDA (or NimbusSTS for long sessions) | 70-85% (4-class) | 15-25 bits/min | High |
 | **P300** | NimbusQDA | 85-95% (with reps) | 10-20 bits/min | Low |
-| **SSVEP** | NimbusLDA / NimbusQDA | 85-95% (4-class) | 30-50 bits/min | Low |
+| **SSVEP** | `NimbusFusion` on TDCA (`for_ssvep`) | 0.97 at 1 s (40 targets, offline) | — | Low |
 | **Long-duration Adaptive** | **NimbusSTS (Py)** | **75-90% (maintains over time)** | **Varies** | **Medium** |
 
 <Note>
@@ -287,6 +282,8 @@ clf_calibrated.fit(X_val, y_val)
 calib_metrics = compute_calibration_metrics(preds, confidences, y_test)
 print(f"ECE: {calib_metrics.ece:.3f}")
 ```
+
+For a guarantee rather than a better-calibrated score — a certificate that bounds wrong commands, or covers the true label — see [Trust & calibration](/personalizer/trust-and-calibration).
 
 ---
 

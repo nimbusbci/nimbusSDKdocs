@@ -16,8 +16,12 @@ keywords:
 
 This guide covers upgrading from **nimbus-bci 0.6.x or 0.7.x to 0.8.x**.
 
+<Note>
+  The current release is **0.10.0**. If you are upgrading from 0.6 or 0.7 all the way to 0.10.0, read this page for the 0.8 changes and then follow [Migration to 0.10](/python-sdk/migration-0.10).
+</Note>
+
 ```bash
-pip install --upgrade nimbus-bci
+pip install --upgrade "nimbus-bci<0.9"
 ```
 
 Verify your installed version:
@@ -198,7 +202,7 @@ p = Personalizer(
   <Card title="Encoder Contract" icon="plug" href="/personalizer/encoder-contract">
     Updated encoder and precomputed embeddings rules
   </Card>
-  <Card title="API Reference" icon="book" href="/python-sdk/api-reference">
-    Complete API signatures
+  <Card title="Migration to 0.10" icon="arrow-right" href="/python-sdk/migration-0.10">
+    The next hop: 0.8/0.9 to 0.10.0
   </Card>
 </Columns>

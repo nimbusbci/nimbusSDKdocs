@@ -23,7 +23,7 @@ Using a frozen neural encoder (EEGNet, BrainDecode, REVE, …)? Start with [Pers
 ## Before You Start
 
 - Use **Python 3.11+** for the Python SDK or **Julia 1.9+** for the Julia SDK.
-- Provide **embeddings** (`encode(X) → Z`) or **preprocessed EEG features**, not raw EEG.
+- Provide **embeddings** (`encode(X) → Z`) or **preprocessed EEG features**, not raw EEG. The exception is the SSVEP recipe, `Personalizer.for_ssvep(...)`, which takes raw epochs and builds its features from the known stimulus frequencies.
 - Start with [Personalizer & Middleware](/personalizer/overview) for the encoder contract, or [Preprocessing Requirements](/inference-configuration/preprocessing-requirements) for CSP / bandpower / ERP features.
 
 <Tip>
@@ -45,6 +45,12 @@ Nimbus focuses on Bayesian personalization and BCI workflow tooling. Filtering, 
   <Card title="Streaming Inference" icon="activity" href="/inference-configuration/streaming-inference">
     Configure chunk-by-chunk low-latency inference.
   </Card>
+  <Card title="Trust & calibration" icon="shield-check" href="/personalizer/trust-and-calibration">
+    Calibrate the gate: a bound on wrong commands, or a conformal certificate.
+  </Card>
+  <Card title="Changelog 0.10" icon="scroll" href="/python-sdk/changelog-0.10">
+    What changed in nimbus-bci 0.10.0, and how to migrate.
+  </Card>
 </CardGroup>
 
 ## FAQ
@@ -57,6 +63,6 @@ Nimbus focuses on Bayesian personalization and BCI workflow tooling. Filtering, 
     Choose Python for Personalizer / BrainState app integration, sklearn/MNE, and local installation. Choose Julia for the NimbusSDK.jl workflow, RxInfer-backed models, or Julia model registry tooling.
   </Accordion>
   <Accordion title="What data format does Nimbus expect?" icon="database">
-    Embeddings or extracted features — not raw EEG. Personalizer expects `(n_trials, n_features)` after encode (or with `encoder=None`). Classical classifier examples use the same shape. Julia batch data usually uses `(n_features, n_samples, n_trials)` inside `BCIData`.
+    Embeddings or extracted features — not raw EEG, with one exception. Personalizer expects `(n_trials, n_features)` after encode (or with `encoder=None`). Classical classifier examples use the same shape. Julia batch data usually uses `(n_features, n_samples, n_trials)` inside `BCIData`. The exception is the SSVEP recipe, `Personalizer.for_ssvep(...)`: raw epochs shaped `(n_trials, n_channels, n_times)`. See [SSVEP](/personalizer/ssvep).
   </Accordion>
 </AccordionGroup>

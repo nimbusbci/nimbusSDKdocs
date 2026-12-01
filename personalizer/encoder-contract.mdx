@@ -41,8 +41,9 @@ adapter = Personalizer.for_deployment(
     user="subject_001",
     paradigm="motor_imagery",
 )
-# Pin accept rate for your trunk (optional):
-# adapter.fit_calibrated(X_cal, y_cal, X_val, y_val, target_accept=0.7)
+# Calibrate the gate on held-out trials (optional). On LDA, QDA, Softmax and NimbusProbit
+# this fits the risk gate — a certificate (0.10.0). To pin an accept rate instead:
+# adapter.fit_calibrated(X_cal, y_cal, X_val, y_val, target_accept=0.7, method="accept_rate")
 adapter.fit(X_cal, y_cal, input_sfreq=250.0)
 states = adapter.predict(X_test, input_sfreq=250.0)  # list[BrainState] / BrainStateBatch
 adapter.save("subject_001_profile")
@@ -69,6 +70,14 @@ Riemann / P300 paradigms (`pip install nimbus-bci[riemann]`):
 p = Personalizer.for_riemann(["left", "right"])  # geodesic tracking α=0.05 default
 # p = Personalizer.for_p300(["NonTarget", "Target"], tracking_alpha=0.05)
 ```
+
+SSVEP — raw epochs in, the known stimulus frequencies as the feature map (0.9.0):
+
+```python
+p = Personalizer.for_ssvep(classes, stim_freqs, sfreq=250.0, method="tdca", head="fusion")
+```
+
+See [SSVEP](/personalizer/ssvep).
 
 <Info>
   Online head updates default to cumulative (`λ=1`, byte-identical to 0.5). Optional forgetting on LDA/QDA uses `λ\<1` (recency factor). Prefer session calibration and short stream budgets unless you intentionally enable forgetting.

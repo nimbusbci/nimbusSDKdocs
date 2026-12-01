@@ -61,7 +61,9 @@
           "personalizer/overview",
           "personalizer/encoder-contract",
           "personalizer/brain-state",
+          "personalizer/trust-and-calibration",
           "personalizer/paradigms",
+          "personalizer/ssvep",
           "personalizer/safety",
           "personalizer/transforms",
           "personalizer/research-peft",
@@ -75,6 +77,9 @@
           "python-sdk/introduction",
           "python-sdk/installation",
           "python-sdk/quickstart",
+          "python-sdk/migration-0.10",
+          "python-sdk/changelog-0.10",
+          "python-sdk/changelog-0.9",
           "python-sdk/migration-0.8",
           "python-sdk/changelog-0.8",
           "python-sdk/migration-0.6",
@@ -104,6 +109,8 @@
           "models/rxgmm",
           "models/rxpolya",
           "models/nimbusprobit",
+          "models/nimbusprobit-python",
+          "models/nimbusfusion",
           "models/rxsts"
         ]
       },

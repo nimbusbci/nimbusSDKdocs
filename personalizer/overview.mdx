@@ -69,7 +69,8 @@ from nimbus_bci import Personalizer, wrap
 
 enc = wrap(model.encode, model_id="partner-encoder", embedding_dim=64)
 # for_deployment = strict gating + LDA (common production case).
-# Pin accept rate with fit_calibrated(...) when default gates don't match your trunk.
+# To calibrate the gate on held-out trials, use fit_calibrated — on LDA, QDA,
+# Softmax and NimbusProbit it fits a certificate (since 0.10.0), not an accept rate.
 adapter = Personalizer.for_deployment(
     enc, ["left", "right"], paradigm="motor_imagery"
 )
@@ -77,7 +78,7 @@ adapter.fit(X_cal, y_cal)
 states = adapter.predict(X_test)  # list[BrainState] or BrainStateBatch
 ```
 
-Other factories: `for_research` (permissive + knobs), `for_features` (no trunk), `for_riemann` / `for_p300` (`nimbus-bci[riemann]`), `for_balora` (`nimbus-bci[train]`). Paradigm recipes and day-2 profiles: [Paradigms & profiles](/personalizer/paradigms).
+Other factories: `for_research` (permissive + knobs), `for_features` (no trunk), `for_riemann` / `for_p300` (`nimbus-bci[riemann]`), `for_ssvep` (SSVEP on raw epochs, since 0.9.0), `for_balora` (`nimbus-bci[train]`); research recipes `for_errp` and `for_sleep` (0.10.0, no certified cell). Paradigm recipes and day-2 profiles: [Paradigms & profiles](/personalizer/paradigms).
 
 ## Integrator checklist
 
@@ -95,7 +96,7 @@ if dec.should_adapt:
 
 Policy: stay on the current head when clean; stream-update when shift clears `tau`; full fine-tune stays a manual escape hatch. Portable day-2 warm-start: `export_profile()` → `from_profile(...)`. See [Evidence](/personalizer/evidence).
 
-2. **Trial gate (different signal)** — `preset="strict"` / `"permissive"` (0.6 rename; was `research` / `consumer`); inspect `BrainState.rejected`, `need_more_data`, `uncertainty`. See [BrainState](/personalizer/brain-state).
+2. **Trial gate (different signal)** — `preset="strict"` / `"permissive"` (0.6 rename; was `research` / `consumer`); inspect `BrainState.rejected`, `need_more_data`, `uncertainty`. See [BrainState](/personalizer/brain-state). Since 0.9 the gate can also be a **certificate** — conformal coverage, or a bound on wrong commands — calibrated on held-out trials; on four heads `fit_calibrated` fits one by default (0.10.0). See [Trust & calibration](/personalizer/trust-and-calibration).
 
 3. **Head stability** — after online updates, use `calibration_sufficient` / `calibration_status` on an unlabeled pool.
 
@@ -117,5 +118,11 @@ Policy: stay on the current head when clean; stream-update when shift clears `ta
   </Card>
   <Card title="API Reference" icon="book" href="/python-sdk/api-reference#middleware">
     Personalizer and safety symbols.
+  </Card>
+  <Card title="Trust & calibration" icon="shield-check" href="/personalizer/trust-and-calibration">
+    The conformal and risk gates, and what each promises.
+  </Card>
+  <Card title="SSVEP" icon="activity" href="/personalizer/ssvep">
+    Filter-bank CCA, TRCA and TDCA, and the gates on them.
   </Card>
 </Columns>

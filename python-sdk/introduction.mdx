@@ -44,6 +44,12 @@ pip install nimbus-bci
   <Card title="Online Safety & Governance" icon="shield-check" href="/personalizer/safety">
     Label budgets, adaptation governors, drift surveillance, and rollback.
   </Card>
+  <Card title="Certified Decisions" icon="scale" href="/personalizer/trust-and-calibration">
+    A gate that bounds wrong commands or certifies coverage — not just an accept rate.
+  </Card>
+  <Card title="SSVEP" icon="activity" href="/personalizer/ssvep">
+    Filter-bank CCA, TRCA and TDCA on raw epochs, with the classic decision as a head.
+  </Card>
   <Card title="sklearn Compatible Heads" icon="code">
     Bayesian heads work as drop-in sklearn classifiers in pipelines and CV.
   </Card>
@@ -100,13 +106,15 @@ pipe.fit(X_train, y_train)
 
 ## Available Heads
 
-The Python SDK provides four Bayesian heads (used by `Personalizer(head=...)` or standalone):
+The Python SDK provides six Bayesian heads (used by `Personalizer(head=...)` or standalone):
 
 | Head | Description | Best For |
 |------------|-------------|----------|
 | **NimbusLDA** | Bayesian LDA with shared covariance | Default Personalizer head; motor imagery |
 | **NimbusQDA** | Bayesian QDA with class-specific covariances | Complex distributions (P300) |
 | **NimbusSoftmax** | Bayesian logistic regression (Polya-Gamma VI) | Non-Gaussian decision boundaries |
+| **NimbusProbit** | Bayesian probit head read by expectation propagation (0.10.0) | Honest confidence on a few trials over many features |
+| **NimbusFusion** | The classic SSVEP decision with a learned sharpness (0.10.0) | SSVEP spellers, via `for_ssvep` |
 | **NimbusSTS** | Bayesian Structural Time Series (EKF) | Non-stationary data, long sessions |
 
 All heads provide:
@@ -197,7 +205,8 @@ The `nimbus-bci` package provides:
 
 **Middleware (product surface):**
 - `Personalizer` — Bayesian personalization head over a frozen encoder
-- Factories — `for_deployment`, `for_research`, `for_features`, `for_riemann`, `for_p300`, `for_balora`
+- Factories — `for_deployment`, `for_research`, `for_features`, `for_riemann`, `for_p300`, `for_ssvep`, `for_balora`
+- Gate calibration — `fit_calibrated`, `calibrate_risk_gate`, `calibrate_conformal_gate`, `calibrate_decision_gate`
 - `Recipe` / `UserProfile` — paradigm recipes and portable profiles (`export_profile` / `from_profile`)
 - `wrap` / `FrozenEncoder` / `EncoderProtocol` — encoder contract
 - `BrainState` / `BrainStateBatch` / `Prediction` / `IntentHypothesis` — app contracts
@@ -209,7 +218,18 @@ The `nimbus-bci` package provides:
 - `NimbusLDA` - Bayesian Linear Discriminant Analysis
 - `NimbusQDA` - Bayesian Quadratic Discriminant Analysis
 - `NimbusSoftmax` - Bayesian Multinomial Logistic Regression
+- `NimbusProbit` - Bayesian probit head with honest confidence on few trials (0.10.0)
+- `NimbusFusion` - The classic SSVEP decision as a head (0.10.0)
 - `NimbusSTS` - Bayesian Structural Time Series (Extended Kalman Filter)
+
+**Trust & calibration:**
+- `calibrate_risk_gate()` - A bar that bounds wrong commands among all trials
+- `calibrate_conformal_gate()` - Certified prediction sets
+- `choose_within_sets()` / `spell_with_prior()` - Decide inside a certified set with a language prior
+
+**SSVEP:**
+- `Personalizer.for_ssvep()` - Filter-bank CCA, TRCA or TDCA on raw epochs
+- `SsvepFbccaEncoder` / `SsvepFbtrcaEncoder` / `SsvepTdcaEncoder` - The encoders, with the classic decision as a method
 
 **Data Structures:**
 - `BCIData` - Container for features, metadata, labels

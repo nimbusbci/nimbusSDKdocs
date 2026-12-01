@@ -1,0 +1,70 @@
+---
+title: "Changelog 0.10"
+description: "Release notes for nimbus-bci 0.10.0: a certificate decides on four heads, the risk gate, NimbusProbit, the SSVEP encoder fixes, TDCA and NimbusFusion."
+sidebarTitle: "Changelog 0.10"
+icon: "scroll"
+keywords:
+  - "changelog"
+  - "0.10"
+  - "release notes"
+  - "risk gate"
+  - "conformal"
+  - "NimbusProbit"
+  - "SSVEP"
+  - "nimbus-bci"
+---
+
+Release notes for **nimbus-bci 0.10.0** (2026-12-01). **This release is not additive** — read [Migration to 0.10](/python-sdk/migration-0.10) before upgrading from 0.8 or 0.9.
+
+---
+
+## [0.10.0] — 2026-12-01
+
+### Added
+
+- **`Personalizer.calibrate_risk_gate` — a confidence bar that bounds wrong commands.** Promises that at most `alpha` of **all** trials end in a wrong command being sent, by conformal risk control. Deterministic; composes with the conformal gate; saved with the model and the profile. `nimbus_bci.metrics.risk_gate` exports `RiskGate`, `risk_control_bar` and `evaluate_risk_gate`.
+- **`NimbusProbit` — a Bayesian probit head with honest confidence on few trials.** `Personalizer(..., head="probit")`. Read by expectation propagation on the trials, so features may outnumber trials many times over — a few calibration trials over a frozen trunk's embeddings. As accurate as a plain logistic regression and better calibrated; a calibration claim, not a decoding one. [Model page](/models/nimbusprobit-python).
+- **A certificate decides on four heads.** On `NimbusProbit`, `NimbusLDA`, `NimbusQDA` and `NimbusSoftmax` a fresh conformal or risk gate replaces the confidence floor and entropy ceiling, and `fit_calibrated` fits the risk gate at alpha 0.1 unless you name another method. Details under *Changed*.
+- **SSVEP: TDCA and `NimbusFusion`.** `SsvepTdcaEncoder` (task-discriminant component analysis, Liu et al. 2021) reaches 0.97 at 1 s on the 40-class Wang2016 grid. `NimbusFusion` makes the classic decision a head whose accuracy is the rule's. The README's recipe, defaults as shipped, reaches 0.966 at 1 s on Nakanishi 2015 — a corpus those defaults were not chosen on. [SSVEP](/personalizer/ssvep) · [NimbusFusion](/models/nimbusfusion).
+- **Deciding inside a certified set.** `choose_within_sets` / `spell_with_prior` pick, in each certified prediction set, the member a language prior finds most plausible. Raises the information rate, not the guarantee.
+- **Each gate's own verdict on every `BrainState`.** `extras["conformal_set"]` and `extras["risk_passed"]` let a loop running both gates audit each promise on its own. Decisions are unchanged.
+- **`NimbusLDA(kappa0=...)`** — the prior weight on the class means, as a number or chosen by cross-validation. Better calibrated than the default head when features outnumber trials; a plain `LogisticRegression` is still more accurate.
+- **Certified typing over LSL.** `examples/certified_typing_live.py` runs the deployed SSVEP path one trial at a time — a keystroke when both gates pass, a refusal otherwise, one row per attempt with each gate's verdict. It opens its streams before it waits for a marker, and waits for an `end` marker or an idle timeout instead of giving up after ten seconds of silence. `examples/lsl_speller_standin.py` stands in for a speller application.
+- **Research previews.** `nimbus_bci.sleep` — sleep staging over any frozen encoder; the API is buildable, accuracy on real nights is not a measured claim. `Personalizer.for_errp(...)` — an error-potential recipe with no certified cell.
+
+### Changed
+
+- **`fit_calibrated` fits a different gate on four heads.** In 0.9.0 it pinned an accept rate. On `NimbusProbit`, `NimbusLDA`, `NimbusQDA` and `NimbusSoftmax` it now fits the risk gate; the shipped path accepts exactly what the certificate accepts. To keep the pinned rate, pass `method="accept_rate"`. Without a certificate nothing changes: the fixed gate stays and `extras["gate_calibrated"]` is `False`. `NimbusFusion` is unchanged.
+  Why: the fixed gate is restrictive and not safe. Behind `NimbusProbit` it rejected 21–48 % of the trials and still sent 8–18 % wrong commands; behind QDA it sent 83–99 % of the trials with 20–37 % wrong. The risk gate kept its promise behind every head — wrong commands 3.5–10.5 % of all trials, 36 of 36 cells within a session. [Trust & calibration](/personalizer/trust-and-calibration).
+- **The pinned-rate gate can let the entropy ceiling yield.** On three or more classes `calibrate_decision_gate(..., entropy="keep")` is the unchanged default and now says so; `entropy="yield"` raises the ceiling to the smallest value that lets the target share through. The ceiling is a config value as well: `DecisionConfig(entropy_threshold=...)`.
+- **The two SSVEP encoders now default to different filter banks**, each the measured default on Wang2016: FBCCA builds the cumulative Chebyshev bank of Nakanishi et al. (2018) and reaches 0.936 at 4 s against 0.860 on the band-limited bank; TRCA keeps the band-limited three-band bank and reaches 0.956 against 0.574. **A profile saved under the 0.9.0 defaults must be refit**, or re-attached with `filter_bank="legacy", n_harmonics=2`.
+- **No sdist is published.** It carried the plaintext of the compiled modules, which undid the compilation. Releases ship wheels only.
+
+### Fixed
+
+- **The conformal gate lost its coverage under tied posteriors.** A classifier that emits exactly tied posteriors — a saturated head on many classes — was certified when it should have abstained: with every posterior flat, realized coverage was 0.025 against a nominal 0.90. Calibration now uses the same rank order as prediction; on Wang2016's TRCA head coverage moves from −0.142 below nominal to +0.007 above it. Posteriors without exact ties are unchanged to the bit.
+- **The conformal gate froze its randomization in a live loop.** `predict_one` handed every trial the same draw, turning the randomized gate into a fixed one — a loop certified 100 % of the trials where a batch certifies 84 %. Each one-trial call now takes the next draw of a saved stream.
+- **The SSVEP encoders.** TRCA now learns one spatial filter per class per sub-band; TRCA no longer depends on the units of the data (volts and microvolts give the same decisions); FBCCA no longer reads noise from rank-deficient trials such as an average reference; the default FBCCA reference gets one harmonic per sub-band.
+- **The head contract.** A softmax model now reloads — 0.9.0 refused its own artifact — and its labelled history is saved with it. `evaluate_cv` scores the head it was given, and a head's constructor settings survive `load` and `from_profile`.
+- **The default head when features outnumber the trials** no longer returns a uniform distribution for every trial.
+
+### Corrected
+
+- **The 0.9.0 benchmark figure for classic FBCCA — 0.668 at 4 s on Wang2016 — measured the encoder defects and is withdrawn.** With the fixes it reads 0.936 [0.882, 0.978] at 4 s and 0.723 at 2 s.
+
+## Next Read
+
+<Columns cols={2}>
+  <Card title="Migration to 0.10" icon="arrow-right" href="/python-sdk/migration-0.10">
+    What changes for code written against 0.8 or 0.9.
+  </Card>
+  <Card title="Trust & calibration" icon="shield-check" href="/personalizer/trust-and-calibration">
+    The risk gate, the conformal gate, and the certificate default.
+  </Card>
+  <Card title="SSVEP" icon="activity" href="/personalizer/ssvep">
+    The encoders, the recipe, and the measured accuracy.
+  </Card>
+  <Card title="Installation" icon="download" href="/python-sdk/installation">
+    Wheels only from 0.10.0 on; the extras.
+  </Card>
+</Columns>
