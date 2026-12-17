@@ -277,6 +277,30 @@
     {
       "source": "/v1/installer/github-token",
       "destination": "/cloud-api/authentication#get-/v1/installer/github-token"
+    },
+    {
+      "source": "/v1/auth/validate",
+      "destination": "/cloud-api/authentication#post-/v1/auth/validate"
+    },
+    {
+      "source": "/v1/auth/refresh",
+      "destination": "/cloud-api/authentication#post-/v1/auth/refresh"
+    },
+    {
+      "source": "/v1/auth/revoke",
+      "destination": "/cloud-api/authentication#post-/v1/auth/revoke"
+    },
+    {
+      "source": "/v1/models/list",
+      "destination": "/cloud-api/inference-endpoints#get-/v1/models/list"
+    },
+    {
+      "source": "/v1/analytics/log",
+      "destination": "/cloud-api/inference-endpoints#post-/v1/analytics/log"
+    },
+    {
+      "source": "/api/health",
+      "destination": "/cloud-api/inference-endpoints#get-/api/health"
     }
   ],
   "anchors": [
@@ -381,7 +405,9 @@
       "sameAs": [
         "https://www.linkedin.com/company/nimbusbci",
         "https://x.com/NimbusBCI",
-        "https://github.com/nimbusbci"
+        "https://github.com/nimbusbci",
+        "https://pypi.org/project/nimbus-bci/",
+        "https://pypi.org/project/nimbus-mcp/"
       ]
     }
   }

@@ -75,13 +75,13 @@ This page documents the backend API scope and endpoint surface. For the Julia in
 
 ## Endpoints Overview
 
-The Nimbus API provides the following endpoints:
+The Nimbus API (`https://api.nimbusbci.com`) provides the following endpoints:
 
-- **Authentication**: `/v1/auth/validate`, `/v1/auth/refresh`, `/v1/auth/revoke`
-- **SDK Installation**: `/v1/installer/github-token`
-- **Models**: `/v1/models/list`
-- **Analytics**: `/v1/analytics/log`
-- **Health**: `/api/health`
+- **Authentication**: [`/v1/auth/validate`](/cloud-api/authentication#post-/v1/auth/validate), [`/v1/auth/refresh`](/cloud-api/authentication#post-/v1/auth/refresh), [`/v1/auth/revoke`](/cloud-api/authentication#post-/v1/auth/revoke)
+- **SDK Installation**: [`/v1/installer/github-token`](/cloud-api/authentication#get-/v1/installer/github-token)
+- **Models**: [`/v1/models/list`](/cloud-api/inference-endpoints#get-/v1/models/list)
+- **Analytics**: [`/v1/analytics/log`](/cloud-api/inference-endpoints#post-/v1/analytics/log)
+- **Health**: [`/api/health`](/cloud-api/inference-endpoints#get-/api/health)
 
 Detailed documentation for each endpoint is available in the following pages.
 
