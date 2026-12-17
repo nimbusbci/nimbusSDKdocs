@@ -2,7 +2,6 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "palm",
   "name": "Nimbus",
-  "version": "2.2.0",
   "colors": {
     "primary": "#8B6914",
     "light": "#FFE066",
