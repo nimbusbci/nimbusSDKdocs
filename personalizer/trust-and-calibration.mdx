@@ -16,7 +16,7 @@ keywords:
 Every `BrainState` leaves the Personalizer through a **gate**: the fixed checks of `DecisionConfig`, or a **certificate** calibrated on held-out trials. A fixed check is a number you chose. A certificate is a promise with conditions written on it. This page is about the second kind: how to get one, what it guarantees, and where it stops.
 
 <Note>
-  The page is about `nimbus-bci` 0.10.0. The conformal gate arrived in 0.9.0; the risk gate, the certificate as the default on four heads, and the gates' own verdicts on every trial arrived in 0.10.0.
+  The page reflects `nimbus-bci` 0.12.3. Conformal gating arrived in 0.9.0; the risk gate in 0.10.0; finite-sample `RCPS-UCB` (`delta=`), conditional selective risk (`risk_mode="conditional"`), disjoint `LateFusionPersonalizer.calibrate_weights_and_gate`, and robust `OODGuard` fallback in 0.12.0–0.12.3.
 </Note>
 
 ## Three ways to calibrate a gate
@@ -175,6 +175,12 @@ The risk gate kept its promise in all 36 cells.
 | BNCI2015-001 (12 subjects) | 0.055–0.125 | 11 of 12 cells | Better in 9 of 12 |
 
 The promise held in 34 of 36 cells; the risk gate sent 16–71 % of the next session's trials. It is a corpus's mean, not a subject's: one subject's gate sent 0.26 wrong.
+
+## Finite-sample `RCPS-UCB`, late fusion, and `OODGuard` (0.12.x)
+
+- **Risk-controlled abstention (`RCPS-UCB`):** Pass `delta=0.10` to `calibrate_risk_gate` or `recalibrate_for_session` to replace the marginal bound with a one-sided `(1 − delta)` Clopper–Pearson upper confidence bound (Bates et al., 2021). Use `risk_mode="conditional"` to bound error among accepted commands directly. **Note:** selective gating is risk-controlled abstention, *not* a safety certification—exchangeability, finite `n_gate`, and ongoing drift must be checked before live command use.
+- **Disjoint fusion calibration:** On `LateFusionPersonalizer`, use `calibrate_weights_and_gate(X_val, y_val, split_ratio=0.5, alpha=0.1, delta=0.1, fit_temperature=True, fit_ood_guard=True)` so fusion weights, scalar `log_prob` temperature, `OODGuard`, and the `RCPS-UCB` threshold are never fitted on reused calibration trials.
+- **Next-session parity:** `LateFusionPersonalizer.recalibrate_for_session(...)` mirrors `Personalizer.recalibrate_for_session(...)`, validating `n_required` before spending labels and freezing Riemannian reference tracking during evaluation.
 
 ## What none of this promises
 

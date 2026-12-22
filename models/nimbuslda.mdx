@@ -57,12 +57,13 @@ When a class has `n_k` trials, its posterior mean sits `n_k / (n_k + kappa0)` of
 | `class_prior_alpha` | `1.0` | Dirichlet smoothing on the class priors; higher is more uniform |
 | `prior_fraction` | `None` | A data-scaled prior worth `prior_fraction * n` observations, with the pooled within-class covariance as the prior scatter. Scale-equivariant; `None` keeps the identity-scale prior |
 | `kappa0` | `None` | The prior weight on the class means, in observations, as a number or `"cv"` to choose it by cross-validation. Overrides `mu_scale`; cannot be combined with `prior_fraction` |
+| `max_subspace_rank` | `None` | Optional rank cap (e.g., `64`) for bounded-memory streaming in subspace mode via Fisher-first orthonormal compaction |
 | `forgetting` | `1.0` | Discount applied to the accumulated statistics on each `partial_fit`; `1.0` never forgets |
 | `training_sfreq` | `None` | Sampling rate of the training data; persisted for the cross-session check |
 
 When the calibration set has fewer within-class degrees of freedom than features, the sample covariance is singular. The head's prior scatter is then the OAS-shrunk estimate, so it stays positive definite and the head stops returning a uniform distribution for every trial — the defect fixed in 0.10.0.
 
-`kappa0` (0.10.0) is the one worth tuning when features outnumber trials: it is better calibrated than the default there. A plain `LogisticRegression` is still more accurate.
+In **high-dimensional frozen-FM mode** (`d >= 1024`, `d > 2n`, isotropic zero-mean NIW prior; since 0.11.0), `NimbusLDA` switches automatically to an **exact reduced-QR orthonormal subspace backend** (`O(rd)` memory instead of `O(d^2)`), matching dense predictions to `<= 1.08e-12` and fitting `d = 107,008` in `49 MB`. On imbalanced or ill-conditioned high-`d` embeddings, `kappa0="cv"` jointly selects `(kappa0, psi_scale)` via the exact scale equivalence `X / sqrt(psi_scale)` without allocating a dense `d × d` scatter matrix (extended to subspace mode after `0.12.3`). Setting `max_subspace_rank=64` enables a bounded-memory Fisher-first approximation for unbounded streaming (`6.7×` smaller basis memory at `d = 11,264`).
 
 ## The gate behind it
 

@@ -7,7 +7,7 @@ icon: "brain"
 
 _Bayesian personalization for frozen EEG encoders — and classical BCI heads when you already have features._
 
-Nimbus owns the personalization layer: wrap any frozen trunk that emits `encode(X) → Z`, adapt online with a Bayesian head (`Personalizer`), and ship apps on `BrainState`. Since 0.9 the gate in front of a command can be a certificate — conformal coverage, or a bound on wrong commands — rather than a confidence threshold you had to guess. Classical CSP / bandpower / Riemann → `NimbusLDA` workflows remain fully supported.
+Nimbus owns the personalization layer: wrap any frozen trunk that emits `encode(X) → Z`, adapt online with a Bayesian head (`Personalizer`), fuse classical Riemannian features with frozen foundation models (`LateFusionPersonalizer`), and ship apps on `BrainState`. Current release: **`nimbus-bci` 0.12.3** (exact reduced-QR subspace Bayes, `RCPS-UCB` risk-controlled abstention, robust `OODGuard`, `NeuroRVQ` & `braindecode 2.x` adapters, and physical bad-channel removal). Classical CSP / bandpower / Riemann → `NimbusLDA` workflows remain fully supported.
 
 <img
   src="/images/hero.png"
@@ -95,7 +95,7 @@ Nimbus expects embeddings or preprocessed features — not raw EEG, with one exc
     Install `nimbus-bci` and fit your first Personalizer.
   </Card>
   <Card title="Changelog" icon="scroll" href="/python-sdk/changelog">
-    Release and upgrade notes for 0.10.0, 0.9, 0.8, and 0.6.
+    Release and upgrade notes for 0.12.3, 0.12.x, 0.11.0, 0.10.0, 0.9, 0.8, and 0.6.
   </Card>
   <Card title="Examples" icon="play" href="/examples/basic-examples">
     Compact recipes: motor imagery, P300, streaming, calibration.
@@ -118,6 +118,11 @@ Nimbus expects embeddings or preprocessed features — not raw EEG, with one exc
     Use Python for Personalizer / BrainState app integration, sklearn/MNE workflows, and local development. Use Julia for RxInfer-backed workflows and Julia-native model tooling.
   </Accordion>
 </AccordionGroup>
+
+## Research & preprints
+
+- **Efficient Adaptation of EEG Foundation Models: Exact Subspace Bayes and Calibrated Fusion** (Sergey Musienko, Dec 2026) — exact reduced-QR NIW Bayes, electrode-preserving `patch_mean`, 34-subject head bake-off, `TS + NeuroRVQ + CBraMod` scaled PoE fusion (`0.7462 → 0.7727`, 4/4 corpora, `p=0.00095`), `OODGuard` threshold sensitivity, and `RCPS-UCB` abstention.
+- **[When Should Deployed BCI Decoders Adapt? A Resource-Priced Ladder for Frozen EEG Trunks](https://arxiv.org/abs/2611.25315)** (Sergey Musienko, Nov 2026) — utility-priced control ladder answering *when* and at what label/time cost to adapt deployed decoders.
 
 ## Next read
 

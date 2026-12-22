@@ -193,6 +193,29 @@ The following surfaces do **not** consult the governor:
 
 ---
 
+## Added in 0.12.3: `OODGuard` and `evaluate_commit_gate`
+
+### Robust RMS-norm `OODGuard` (`nimbus_bci.safety.ood`)
+
+`OODGuard` is a dimensionless `median / (1.4826 * MAD)` RMS-norm **perturbation detector** (not a calibrated risk guarantee). Using median/MAD prevents a single blink or motion spike in calibration from inflating the scale and blinding the guard.
+
+```python
+from nimbus_bci.safety import OODGuard
+
+guard = OODGuard(z_threshold=4.0).fit(Z_cal)  # target-session calibration
+flags = guard.is_ood(Z_stream)                # True where (rms - median) / scale > z_threshold
+```
+
+- Inside `LateFusionPersonalizer`, `calibrate_ood_guard(X_cal, z_threshold=4.0)` (or `calibrate_weights_and_gate(..., fit_ood_guard=True)`) dynamically masks any expert tripping OOD and falls back to healthy experts (uniform posterior if all trip OOD).
+- On `BNCI2014-001` (`+10 dB` white noise, `n=9`), `z=4.0` catches `100%` of noisy trials, recovers `+20.67 pp` (`0.2944 → 0.5011`) via `NeuroRVQ`, and slashes wrong-and-accepted commands from `34.6%` to `1.6%` (`41.7% → 0.0%` at `≤ 0 dB`).
+- **Threshold note:** When `OODGuard` is fitted on **Session 1 only** (no target-session recalibration), natural cross-session RMS shift in `TS` makes `z=4.0` flag `21.8%` of clean Day-2 trials; raising to **`z=6.0`** drops clean false flags to `5.9%` while still catching `100%` of tested white/pink noise and region-dropout perturbations.
+
+### Paired commit gate (`nimbus_bci.safety.evaluate_commit_gate`)
+
+Pure-NumPy non-inferiority gate combining an immediate accuracy-deficit check with an exact one-sided McNemar test on discordant pairs, promoted into `nimbus_bci.safety` in `0.12.3` so updates commit only when statistically justified against the incumbent head.
+
+---
+
 ## Live Safety Dashboard
 
 Nimbus provides a complete runnable example demonstrating all safety signals in action:
