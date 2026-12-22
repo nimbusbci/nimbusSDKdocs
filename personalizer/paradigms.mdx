@@ -23,6 +23,7 @@ Requires `pip install nimbus-bci[riemann]` for Riemann / P300 geometry paths.
 | Goal | Entry point | Notes |
 | --- | --- | --- |
 | Frozen neural trunk | `Personalizer.for_deployment(enc, classes)` | Strict gating; `fit_calibrated` fits a certificate (0.10.0) |
+| MI + frozen FM fusion | `Personalizer.for_late_fusion([ts, fm], mode="log_prob")` | Disjoint `calibrate_weights_and_gate(..., fit_temperature=True, fit_ood_guard=True)` (0.12.x) |
 | Classical features | `Personalizer.for_features(classes)` | CSP / bandpower / ERP vectors |
 | Weak-Z / MI geometry | `Personalizer.for_riemann(classes)` or `fit_mi_session` | Default geodesic tracking `α=0.05` |
 | P300 speller | `Personalizer.for_p300(classes)` or `fit_p300_session` | xDAWN→tangent; tracking **opt-in** (`α=0.05` when enabling) |

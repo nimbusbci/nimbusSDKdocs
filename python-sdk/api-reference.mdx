@@ -41,12 +41,12 @@ adapter = Personalizer.for_deployment(enc, ["left", "right"], paradigm="motor_im
 # adapter = Personalizer.for_p300(["NonTarget", "Target"])  # needs [riemann]
 ```
 
-**Factories:** `for_deployment`, `for_research`, `for_features`, `for_riemann`, `for_p300`, `for_ssvep` (SSVEP on raw epochs, 0.9.0), `for_balora` (needs `[train]`); research recipes `for_errp` and `for_sleep` (0.10.0, no certified cell).
+**Factories:** `for_deployment`, `for_research`, `for_features`, `for_riemann`, `for_mi_riemann` (0.12.0), `for_p300`, `for_ssvep` (SSVEP on raw epochs, 0.9.0), `for_hybrid` / `for_late_fusion` (0.12.0), `for_balora` (needs `[train]`); research recipes `for_errp` and `for_sleep` (0.10.0, no certified cell).
 
 **Methods:**
 - `fit(X, y, *, input_sfreq=None)` — calibrate on labeled trials
 - `fit_calibrated(X, y, X_val, y_val, *, method=None, alpha=0.1, target_accept=0.7, max_set_size=1)` — fit, then calibrate the gate on held-out trials. `method=None` is the head's own gate: the **risk gate** on `NimbusProbit`, `NimbusLDA`, `NimbusQDA` and `NimbusSoftmax` (0.10.0), the pinned accept rate otherwise. `"risk"`, `"conformal"` and `"accept_rate"` name one.
-- `calibrate_risk_gate(X_val, y_val, *, alpha=0.1)` — a bar that bounds wrong commands: at most `alpha` of all trials end in a wrong command being sent. Returns a summary dict; sets `risk_gate_`
+- `calibrate_risk_gate(X_val, y_val, *, alpha=0.1, delta=None, risk_mode="joint")` — a bar that bounds wrong commands: at most `alpha` of all trials end in a wrong command being sent. Pass `delta=0.1` for finite-sample `RCPS-UCB` and `risk_mode="conditional"` for conditional selective risk (0.12.0). Returns a summary dict; sets `risk_gate_`
 - `calibrate_conformal_gate(X_val, y_val, *, alpha=0.1, max_set_size=1, randomized=True, seed=0)` — certified prediction sets: the true label is in the set at least `1 − alpha` of the time. Returns a summary dict; sets `conformal_gate_`
 - `calibrate_decision_gate(X_val, y_val, *, target_accept=0.7, entropy="keep")` — pin the accept rate. `entropy="yield"` lets the entropy ceiling give way as far as the target needs (0.10.0)
 - `partial_fit(X, y, classes=None)` — cumulative online head update (governed when `safety=` is configured)
@@ -55,13 +55,15 @@ adapter = Personalizer.for_deployment(enc, ["left", "right"], paradigm="motor_im
 - `snapshot_head() -> HeadSnapshot` — capture immutable byte-exact snapshot of fitted head parameters
 - `restore_head(snapshot: HeadSnapshot)` — restore head parameters from snapshot on performance alert
 - `predict(X)` → `list[BrainState]` or `BrainStateBatch`
+- `predict_with_channels(X, good_channels)` — route surviving channel indices to variable-channel adapters (0.12.3)
 - `predict_one(x)` → `BrainState`
+- `health()` → JSON-serializable status snapshot (gate staleness, subspace rank/memory, recommendations; 0.12.1)
 - `export_profile()` / `Personalizer.from_profile(profile, encoder=...)` — portable profile
 - `recommend_adapt(X_stream, *, tau, X_ref=None)` → `AdaptDecision` — thin mean-shift helper (L0 vs L1 only; **user-supplied** `tau`)
 - `update_from_prediction(...)` — optional feedback path
 - `save(path)` / `Personalizer.load(path, encoder=...)` — persist head; **re-attach encoder on load**
 
-Also exported: `Recipe`, `UserProfile`, `BrainStateBatch`, `HeadSnapshot`, `PersonalizerInputError`, `DecisionConfig`, `MCSamplingConfig`, `recommend_adapt`, `embedding_mean_shift`, `AdaptDecision`, transform types.
+Also exported: `Recipe`, `UserProfile`, `BrainStateBatch`, `HeadSnapshot`, `PersonalizerInputError`, `DecisionConfig`, `MCSamplingConfig`, `recommend_adapt`, `embedding_mean_shift`, `AdaptDecision`, `LateFusionPersonalizer` (with `calibrate_weights_and_gate(..., fit_temperature=, fit_ood_guard=, ood_z_threshold=)`, `calibrate_temperature`, `calibrate_ood_guard`, `recalibrate_for_session`), `OODGuard`, `evaluate_commit_gate` (`nimbus_bci.safety`), `EpochWindowStream` (`nimbus_bci.middleware.streaming`), foundation adapters (`wrap_reve`, `wrap_universal_brain`, `wrap_labram`, `wrap_biot`, `wrap_neurorvq`, `wrap_braindecode_fm`), and transform types.
 
 **Constructor Configuration (0.8):**
 - `x_kind` (`"epochs"` | `"embeddings"`, default `"epochs"`): Set to `"embeddings"` when inputs are already pre-encoded feature vectors. Trunk adaptation and reference tracking raise `PersonalizerInputError` under `"embeddings"`.
